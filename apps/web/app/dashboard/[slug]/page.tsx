@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Band } from "@/components/band";
 import { ActionForm, SubmitButton } from "@/components/form";
+import { PlanNotice } from "@/components/plan-notice";
 import { requireUser } from "@/lib/auth";
 import { getProject, today } from "@/lib/db";
 import { domainTarget, pageAddress } from "@/lib/domains";
@@ -50,6 +51,7 @@ export default async function ProjectPage({ params }: Props) {
           <span className="truncate">{address}</span>
         </a>
       </Band>
+      <PlanNotice />
 
       <main className="sp-wrap pt-10 pb-16">
         <section className="services" aria-label="Services">

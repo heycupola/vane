@@ -8,3 +8,7 @@ GITHUB_CLIENT_SECRET=
 # Only needed for custom domains. The token needs "SSL and Certificates: Edit" on the zone.
 CLOUDFLARE_API_TOKEN=
 CLOUDFLARE_ZONE_ID=
+
+# Only needed when BILLING is on in wrangler.jsonc. Use a sandbox key, which starts with am_sk_test_.
+AUTUMN_SECRET_KEY=
+AUTUMN_WEBHOOK_SECRET=

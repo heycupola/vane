@@ -1,0 +1,17 @@
+/**
+ * What hosting costs and what it includes. `autumn.config.ts` sends the price to Autumn, so after
+ * changing it here, push it there too. See DEPLOY.md.
+ */
+export const PLAN = {
+  id: "hosted",
+  /** US dollars a year. */
+  price: 19,
+  services: 20,
+  domains: 1,
+};
+
+/** How long an account stays live after its plan ends or a payment fails. */
+export const GRACE_DAYS = 7;
+
+/** Whether this copy charges for hosting. next.config.ts reads it from wrangler.jsonc. */
+export const BILLING = process.env.BILLING === "true";

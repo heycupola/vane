@@ -40,7 +40,7 @@ pub async fn round(db: &D1Database, now: i64) -> Result<()> {
         console_warn!("skipped a round: the last one is still running");
         return Ok(());
     }
-    let checks = store::checks(db).await?;
+    let checks = store::checks(db, now).await?;
     let mut results = stream::iter(checks)
         .map(|check| async move {
             let status = observe(&check).await?;

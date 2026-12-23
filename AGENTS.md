@@ -10,6 +10,7 @@ Minimal status pages on Cloudflare. `README.md` has the layout and the commands.
 - Public pages ship no JavaScript and escape everything that came from a user.
 - Only the cron round in `apps/edge` writes `days`, `incidents` and `services.status`. The dashboard sets `services.override`.
 - Every dashboard query and action filters by the signed-in user. Actions go through `ownProject`.
+- Billing is on where `BILLING` is `"true"` in `apps/web/wrangler.jsonc`. Autumn knows who has paid; only `apps/web/lib/billing.ts` writes `plans`, and `apps/edge` only reads it. The price and limits are in `apps/web/lib/plan.ts`.
 - `HISTORY_DAYS` and the rule for a day's status exist in both `packages/db`/`packages/ui` and `apps/edge/src/model.rs`. Change both.
 - Timestamps in our own tables are Unix seconds; `days.day` is days since the epoch, in UTC.
 

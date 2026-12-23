@@ -16,6 +16,7 @@ const nextConfig: NextConfig = {
   env: {
     SITE_URL: new URL(String(vars.BETTER_AUTH_URL)).origin,
     SEARCHABLE: String(vars.SEARCHABLE ?? ""),
+    BILLING: String(vars.BILLING ?? ""),
     GOOGLE_SITE_VERIFICATION: String(vars.GOOGLE_SITE_VERIFICATION ?? ""),
   },
   transpilePackages: ["@repo/db", "@repo/ui"],

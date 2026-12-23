@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Credit } from "@/components/credit";
 import { Example } from "@/components/example";
 import { Skies } from "@/components/skies";
+import { BILLING, PLAN } from "@/lib/plan";
 import { CUPOLA_URL, DESCRIPTION, REPO_URL, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -20,7 +21,7 @@ const READINGS = [
   ["Between checks", "1", "min"],
   ["History", String(HISTORY_DAYS), "days"],
   ["Your own domain", "1", "CNAME"],
-  ["JavaScript", "0", "kB"],
+  BILLING ? ["Hosting, a year", String(PLAN.price), "USD"] : ["JavaScript", "0", "kB"],
 ] as const;
 
 /** What Vane is, for search engines: the name to show for the site, and the product itself. */
@@ -36,6 +37,9 @@ const STRUCTURED_DATA = {
       applicationCategory: "DeveloperApplication",
       operatingSystem: "Any",
       sameAs: REPO_URL,
+      ...(BILLING && {
+        offers: { "@type": "Offer", price: PLAN.price, priceCurrency: "USD" },
+      }),
       author: { "@type": "Organization", name: "Cupola", url: CUPOLA_URL },
     },
   ],

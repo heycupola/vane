@@ -9,22 +9,25 @@ struct Heartbeat {
     checked_at: Option<i64>,
 }
 
+/// Whether a project's owner has paid, or has nothing to pay. Takes the time as its parameter.
+const LIVE: &str = "NOT EXISTS (SELECT 1 FROM plans
+    WHERE plans.user_id = projects.user_id AND paid = 0 AND live_until <= ?)";
+
 fn int(value: i64) -> D1Type<'static> {
     // D1 takes numbers as doubles; Unix seconds fit exactly.
     D1Type::Real(value as f64)
 }
 
 pub async fn page(db: &D1Database, target: &Target, now: i64) -> Result<Option<Page>> {
-    let (sql, key) = match target {
-        Target::Slug(slug) => ("SELECT id, name FROM projects WHERE slug = ?", slug),
-        Target::Domain(domain) => (
-            "SELECT id, name FROM projects WHERE domain = ? AND domain_status = 'active'",
-            domain,
-        ),
+    let (named, key) = match target {
+        Target::Slug(slug) => ("slug = ?", slug),
+        Target::Domain(domain) => ("domain = ? AND domain_status = 'active'", domain),
     };
     let Some(project) = db
-        .prepare(sql)
-        .bind_refs(&D1Type::Text(key))?
+        .prepare(format!(
+            "SELECT id, name FROM projects WHERE {named} AND {LIVE}"
+        ))
+        .bind_refs(&[D1Type::Text(key), int(now)])?
         .first::<Project>(None)
         .await?
     else {
@@ -71,12 +74,17 @@ pub async fn page(db: &D1Database, target: &Target, now: i64) -> Result<Option<P
     }))
 }
 
-pub async fn checks(db: &D1Database) -> Result<Vec<Check>> {
+pub async fn checks(db: &D1Database, now: i64) -> Result<Vec<Check>> {
     // Services that are down answer slowest, so they wait until everyone else has had a turn.
-    db.prepare("SELECT id, url, override, status FROM services ORDER BY status = 'down'")
-        .all()
-        .await?
-        .results()
+    db.prepare(format!(
+        "SELECT services.id, url, override, status
+         FROM services JOIN projects ON projects.id = services.project_id
+         WHERE {LIVE} ORDER BY status = 'down'"
+    ))
+    .bind_refs(&int(now))?
+    .all()
+    .await?
+    .results()
 }
 
 /// Counts each result towards today and, when a status changed, closes the open incident and
