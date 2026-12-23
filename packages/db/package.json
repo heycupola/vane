@@ -14,7 +14,8 @@
     "format:check": "oxfmt --check .",
     "check-types": "tsc --noEmit",
     "db:migrate": "wrangler d1 migrations apply vane --local --persist-to ../../.wrangler/state",
-    "db:migrate:remote": "wrangler d1 migrations apply vane --remote"
+    "db:migrate:remote": "wrangler d1 migrations apply vane --remote --env production",
+    "db:migrate:remote:dev": "wrangler d1 migrations apply vane-dev --remote --env dev"
   },
   "devDependencies": {
     "@repo/typescript-config": "*",

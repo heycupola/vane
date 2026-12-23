@@ -23,4 +23,35 @@
     // Status pages live at <slug>.<ROOT_DOMAIN>. See DEPLOY.md.
     "ROOT_DOMAIN": "localhost:8787",
   },
+  // The settings above are for local development. These are the deployed copies. See DEPLOY.md.
+  "env": {
+    "dev": {
+      "name": "vane-edge-dev",
+      "workers_dev": true,
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "vane-dev",
+          "database_id": "87609259-1e12-48d0-848b-43dfcc0fd9ed",
+        },
+      ],
+      "vars": {
+        "ROOT_DOMAIN": "canvardar.workers.dev",
+      },
+    },
+    "production": {
+      "name": "vane-edge",
+      "workers_dev": true,
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "vane",
+          "database_id": "35dee91a-83de-48af-baa0-81438f5c30ce",
+        },
+      ],
+      "vars": {
+        "ROOT_DOMAIN": "canvardar.workers.dev",
+      },
+    },
+  },
 }
