@@ -1,12 +1,23 @@
+import { HISTORY_DAYS } from "@repo/db";
 import { Lockup, Rig } from "@repo/ui/components/vane";
 import Link from "next/link";
+import { Credit } from "@/components/credit";
 import { Example } from "@/components/example";
-import { CUPOLA_URL, REPO_URL } from "@/lib/site";
+import { Skies } from "@/components/skies";
+import { REPO_URL } from "@/lib/site";
 
 const STOPS = [
   ["up", "Up"],
   ["degraded", "Degraded"],
   ["down", "Down"],
+] as const;
+
+/** All there is to know about a page, as four readings. */
+const READINGS = [
+  ["Between checks", "1", "min"],
+  ["History", String(HISTORY_DAYS), "days"],
+  ["Your own domain", "1", "CNAME"],
+  ["JavaScript", "0", "kB"],
 ] as const;
 
 export default function Home() {
@@ -47,7 +58,7 @@ export default function Home() {
             </fieldset>
           </div>
           <h1 className="display">
-            <span>Status pages,</span> <span>and nothing else.</span>
+            <span>Status pages,</span> <span>nothing else.</span>
           </h1>
           <Link href="/login" className="foot plinth">
             Create a status page
@@ -55,22 +66,46 @@ export default function Home() {
         </div>
       </section>
 
-      <main className="sp-wrap">
-        <Example today={Math.floor(Date.now() / 86_400_000)} />
-        <ul className="facts">
-          <li>Checked every minute</li>
-          <li>90-day history</li>
-          <li>Your own domain</li>
-          <li>
-            <a href={REPO_URL}>Open source</a>
-          </li>
-          <li>
-            <a href={CUPOLA_URL} className="no-underline">
-              Cupola
-            </a>
-          </li>
-        </ul>
+      <main>
+        <div className="sp-wrap">
+          <Example today={Math.floor(Date.now() / 86_400_000)} />
+        </div>
+
+        <section className="plate">
+          <h2 className="sp-wrap display">Read it from across the room.</h2>
+          <Skies />
+        </section>
+
+        <section className="plate sp-wrap">
+          <h2 className="display">The whole spec.</h2>
+          <dl className="readings">
+            {READINGS.map(([label, value, unit]) => (
+              <div key={label}>
+                <dt className="label">{label}</dt>
+                <dd className="display">
+                  {value}
+                  <span> {unit}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section className="plate sky last" data-status="up">
+          <h2 className="display">Up in a minute.</h2>
+          <Link href="/login" className="plinth">
+            Create a status page
+          </Link>
+        </section>
       </main>
+
+      <footer className="sp-wrap colophon">
+        <Lockup />
+        <a href={REPO_URL} className="quiet">
+          Open source
+        </a>
+        <Credit />
+      </footer>
     </div>
   );
 }
