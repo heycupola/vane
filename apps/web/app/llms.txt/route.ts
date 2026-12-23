@@ -1,11 +1,10 @@
 import { HISTORY_DAYS } from "@repo/db";
-import { DESCRIPTION, getSite, REPO_URL } from "@/lib/site";
+import { DESCRIPTION, REPO_URL, SITE_URL } from "@/lib/site";
 
 export const dynamic = "force-static";
 
 /** The landing page in plain words, for AI assistants. See https://llmstxt.org. */
-export async function GET() {
-  const { url } = await getSite();
+export function GET() {
   return new Response(
     `# Vane
 
@@ -22,7 +21,7 @@ export async function GET() {
 
 ## Links
 
-- [Website](${url}/)
+- [Website](${SITE_URL}/)
 - [Source code and documentation](${REPO_URL})
 - [Self-hosting guide](${REPO_URL}/blob/main/DEPLOY.md)
 `,

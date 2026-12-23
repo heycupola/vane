@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
-import { DESCRIPTION, getSite, TITLE } from "@/lib/site";
+import { DESCRIPTION, GOOGLE_SITE_VERIFICATION, SEARCHABLE, SITE_URL, TITLE } from "@/lib/site";
 import "./globals.css";
 
 const sans = localFont({
@@ -17,19 +17,16 @@ const mono = localFont({
   adjustFontFallback: false,
 });
 
-export async function generateMetadata(): Promise<Metadata> {
-  const site = await getSite();
-  return {
-    metadataBase: new URL(site.url),
-    title: { default: TITLE, template: "%s · Vane" },
-    description: DESCRIPTION,
-    applicationName: "Vane",
-    openGraph: { title: TITLE, description: DESCRIPTION, type: "website", siteName: "Vane" },
-    twitter: { card: "summary_large_image" },
-    robots: site.searchable ? { index: true, "max-image-preview": "large" } : { index: false },
-    verification: { google: site.googleVerification },
-  };
-}
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: { default: TITLE, template: "%s · Vane" },
+  description: DESCRIPTION,
+  applicationName: "Vane",
+  openGraph: { title: TITLE, description: DESCRIPTION, type: "website", siteName: "Vane" },
+  twitter: { card: "summary_large_image" },
+  robots: SEARCHABLE ? { index: true, "max-image-preview": "large" } : { index: false },
+  verification: { google: GOOGLE_SITE_VERIFICATION },
+};
 
 /* The top of the clear sky, by day and after dark. */
 export const viewport: Viewport = {
