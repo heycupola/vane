@@ -67,6 +67,9 @@
       ],
       "vars": {
         "BETTER_AUTH_URL": "https://vane-web.canvardar.workers.dev",
+        // Only this copy may appear in search results.
+        "SEARCHABLE": "true",
+        "GOOGLE_SITE_VERIFICATION": "bqY4cLksEC0_8WxeN2cTkJL2OgmRgUyftxUNGRsKthU",
         "ROOT_DOMAIN": "canvardar.workers.dev",
       },
     },

@@ -7,7 +7,7 @@ import { Credit } from "@/components/credit";
 import { SubmitButton } from "@/components/form";
 import { getAuth, getUser } from "@/lib/auth";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = { title: "Sign in", alternates: { canonical: "/login" } };
 
 async function signIn() {
   "use server";

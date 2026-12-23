@@ -1,10 +1,13 @@
 import { HISTORY_DAYS } from "@repo/db";
 import { Lockup, Rig } from "@repo/ui/components/vane";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Credit } from "@/components/credit";
 import { Example } from "@/components/example";
 import { Skies } from "@/components/skies";
-import { REPO_URL } from "@/lib/site";
+import { CUPOLA_URL, DESCRIPTION, getSite, REPO_URL } from "@/lib/site";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 const STOPS = [
   ["up", "Up"],
@@ -20,9 +23,34 @@ const READINGS = [
   ["JavaScript", "0", "kB"],
 ] as const;
 
-export default function Home() {
+/** What Vane is, for search engines: the name to show for the site, and the product itself. */
+function structuredData(url: string) {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "WebSite", name: "Vane", url },
+      {
+        "@type": "WebApplication",
+        name: "Vane",
+        url,
+        description: DESCRIPTION,
+        applicationCategory: "DeveloperApplication",
+        operatingSystem: "Any",
+        sameAs: REPO_URL,
+        author: { "@type": "Organization", name: "Cupola", url: CUPOLA_URL },
+      },
+    ],
+  };
+}
+
+export default async function Home() {
+  const { url } = await getSite();
   return (
     <div className="turns">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData(`${url}/`)) }}
+      />
       <section className="hero">
         <div className="sky" data-status="up" />
         <div className="sky" data-status="degraded" />

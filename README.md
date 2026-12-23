@@ -1,6 +1,6 @@
 <h1><img src="packages/ui/src/assets/vane.svg" width="28" alt="" /> Vane</h1>
 
-Status pages, and nothing else. Add your services, connect your domain, and share one page that shows what is up.
+Open source status pages, and nothing else. Add your services, connect your domain, and share one page that shows what is up.
 
 ![A Vane status page](.github/assets/status-page.jpg)
 
