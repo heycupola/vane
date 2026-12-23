@@ -87,6 +87,15 @@ Use `bun run deploy:dev` for the dev copy.
 
 To deploy production from GitHub on every push to `main`, add the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, then set the repository variable `DEPLOY` to `true`. That token needs to edit Workers and D1; it is not the one from step 4.
 
+## 6. Search
+
+The site's address in search results, link previews, `sitemap.xml` and `llms.txt` is `BETTER_AUTH_URL`. Only a copy with `SEARCHABLE` set to `true` may be indexed, which is `production`.
+
+1. In [Google Search Console](https://search.google.com/search-console), add the address as a URL prefix property and choose the HTML tag. Put its `content` in `GOOGLE_SITE_VERIFICATION`, under `env.production` in `apps/web/wrangler.jsonc`.
+2. Deploy, press **Verify**, then submit `sitemap.xml` under **Sitemaps**.
+
+When a site that is already in search moves to its own domain, add the new address as its own property, redirect every page of the old address to the new one with a 301, and use **Settings → Change of address** on the old property. Keep the redirect for at least 180 days.
+
 ## Limits
 
 - The Workers free plan allows 50 outgoing requests per run, so about 20 services once retries are counted. Use the paid plan for more.

@@ -1,10 +1,23 @@
 import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
 import type { NextConfig } from "next";
+import { unstable_readConfig } from "wrangler";
 
 // Share one local database with apps/edge and packages/db.
 void initOpenNextCloudflareForDev({ persist: { path: "../../.wrangler/state/v3" } });
 
+// Pages are rendered at build time, so what they say about the site is settled here. The deploy
+// scripts name the copy in CLOUDFLARE_ENV; without it this is local development.
+const { vars } = unstable_readConfig({
+  config: "wrangler.jsonc",
+  env: process.env.CLOUDFLARE_ENV,
+});
+
 const nextConfig: NextConfig = {
+  env: {
+    SITE_URL: new URL(String(vars.BETTER_AUTH_URL)).origin,
+    SEARCHABLE: String(vars.SEARCHABLE ?? ""),
+    GOOGLE_SITE_VERIFICATION: String(vars.GOOGLE_SITE_VERIFICATION ?? ""),
+  },
   transpilePackages: ["@repo/db", "@repo/ui"],
   poweredByHeader: false,
   agentRules: false,
