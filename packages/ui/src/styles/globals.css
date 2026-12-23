@@ -1,12 +1,13 @@
 @import "tailwindcss";
 /* In a layer, so a page can restyle a mark with a utility. */
 @import "./tokens.css" layer(components);
+@import "./status.css" layer(components);
 
 @source "../components";
 
 @theme inline {
   --color-*: initial;
-  --color-paper: var(--paper);
+  --color-ground: var(--ground);
   --color-raised: var(--raised);
   --color-ink: var(--ink);
   --color-soft: var(--soft);
@@ -15,26 +16,34 @@
   --color-degraded: var(--degraded);
   --color-down: var(--down);
   --color-none: var(--none);
+  --color-on-sky: var(--on-sky);
+  --color-on-sky-soft: var(--on-sky-soft);
+  --font-sans: var(--sans);
+  --font-mono: var(--mono);
 }
 
 @layer base {
   body {
-    background: var(--paper);
+    background: var(--ground);
     color: var(--ink);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   ::selection {
-    background: color-mix(in oklab, var(--up) 25%, transparent);
+    background: var(--up);
+    color: #fff;
   }
 
   :focus-visible {
-    outline: 2px solid var(--up);
-    outline-offset: 2px;
+    outline: 2px solid var(--focus, var(--up));
+    outline-offset: 3px;
+    border-radius: 2px;
   }
 
   button:not(:disabled),
-  summary {
+  summary,
+  label[for] {
     cursor: pointer;
   }
 }

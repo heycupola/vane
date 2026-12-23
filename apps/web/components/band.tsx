@@ -1,0 +1,32 @@
+import type { Status } from "@repo/db";
+import { Lockup } from "@repo/ui/components/vane";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { signOut } from "@/app/dashboard/actions";
+import { SubmitButton } from "@/components/form";
+
+/** The top of a dashboard page: a slit of the sky its status page shows, and the way around. */
+export function Band({ status, children }: { status: Status; children: ReactNode }) {
+  return (
+    <header className="sky band" data-status={status}>
+      <div className="sp-wrap">
+        <nav className="flex items-center justify-between gap-6 pt-5">
+          <Link href="/dashboard" aria-label="Vane">
+            <Lockup className="h-7.5" />
+          </Link>
+          <div className="flex items-center gap-7">
+            <Link href="/dashboard" className="link">
+              Projects
+            </Link>
+            <form action={signOut} className="flex">
+              <SubmitButton className="link">Sign out</SubmitButton>
+            </form>
+          </div>
+        </nav>
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 pt-7 pb-7">
+          {children}
+        </div>
+      </div>
+    </header>
+  );
+}

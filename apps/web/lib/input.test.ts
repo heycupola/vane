@@ -4,7 +4,8 @@ import { parseDomain, parseUrl, slugify } from "./input";
 describe("slugify", () => {
   test("makes a subdomain out of a name", () => {
     expect(slugify("Acme Cloud!")).toBe("acme-cloud");
-    expect(slugify("Işık Çağrı")).toBe("isik-cagri");
+    expect(slugify("Crème Brûlée")).toBe("creme-brulee");
+    expect(slugify("pıxel")).toBe("pixel");
     expect(slugify("a".repeat(39) + " b")).toBe("a".repeat(39));
   });
 

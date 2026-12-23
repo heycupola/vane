@@ -1,0 +1,294 @@
+/*
+ * The status page: a sky that says how things are, over the ground that says why. apps/edge
+ * compiles this in after tokens.css, and the website imports it to show a real page.
+ */
+
+.sp-wrap {
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+  width: min(100% - 2 * var(--gutter), 68rem);
+  margin-inline: auto;
+}
+
+/* The sky: the state of the whole page, to be read from across a room. */
+.sp-sky {
+  /* One unit of the instrument. It shrinks with the window; its lines do not. */
+  --U: clamp(0.6px, 0.0556vw, 0.8px);
+  --sun: clamp(1.375rem, 1.9vw, 2.25rem);
+  --sun-x: 58%;
+  --sun-y: 24%;
+  overflow: hidden;
+}
+.sp-sky .sp-wrap {
+  position: relative;
+  display: flex;
+  min-height: clamp(27rem, 60svh, 34rem);
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.5rem 0 3.25rem;
+}
+/* A page with nothing under it is all sky, down to a strip of ground. */
+.sp-sky.sp-alone .sp-wrap {
+  min-height: max(27rem, 100svh - 8.5rem);
+}
+.sp-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+.sp-name {
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.sp-bar .data {
+  color: var(--on-sky-soft);
+  white-space: nowrap;
+}
+.sp-say {
+  position: relative;
+  max-width: 7.6em;
+  font-size: clamp(2.75rem, 6.2vw, 5.5rem);
+  overflow-wrap: anywhere;
+}
+.sp-sub {
+  position: relative;
+  max-width: 28rem;
+  margin-top: 1.25rem;
+  color: var(--on-sky-soft);
+  font-size: 1.0625rem;
+}
+/* The vane stands on the horizon, at the right, and its mast runs down behind the ground. */
+.sp-rig {
+  position: absolute;
+  right: calc(-60 * var(--U));
+  bottom: calc(152 * var(--U));
+  width: calc(410 * var(--U));
+  height: calc(410 * var(--U));
+}
+
+/* The ground. */
+.sp-main {
+  padding-top: 3.25rem;
+}
+.sp-rows {
+  --name: 11.5rem;
+  --uptime: 4.5rem;
+  --state: 8.25rem;
+}
+.sp-axis,
+.sp-row {
+  display: grid;
+  grid-template-columns: var(--name) minmax(0, 1fr) var(--uptime) var(--state);
+  column-gap: 2rem;
+  align-items: center;
+}
+.sp-axis {
+  padding-bottom: 0.625rem;
+  color: var(--soft);
+}
+.sp-axis p {
+  display: flex;
+  grid-column: 2;
+  justify-content: space-between;
+}
+.sp-axis > span {
+  text-align: right;
+}
+.sp-row {
+  padding: 1.125rem 0;
+  border-top: 1px solid var(--line);
+}
+.sp-row:last-of-type {
+  border-bottom: 1px solid var(--line);
+}
+.sp-n {
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.sp-uptime {
+  text-align: right;
+  white-space: nowrap;
+}
+.sp-unit {
+  display: none;
+}
+.sp-state {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9375rem;
+  white-space: nowrap;
+}
+.sp-state .mark,
+.sp-incidents .mark {
+  font-size: 1.25rem;
+}
+/* A service that is up says so quietly. One that is not is the loudest thing in its row. */
+.sp-state[data-status="up"],
+.sp-state[data-status="unknown"] {
+  color: var(--soft);
+}
+.sp-state[data-status="degraded"],
+.sp-state[data-status="down"] {
+  font-weight: 500;
+}
+
+.sp-incidents {
+  padding-top: 4rem;
+}
+.sp-incidents > h2 {
+  padding-bottom: 0.75rem;
+  color: var(--soft);
+}
+.sp-incidents ul {
+  padding: 0;
+  list-style: none;
+}
+.sp-incidents li {
+  display: grid;
+  grid-template-columns: 11.5rem minmax(0, 1fr) auto;
+  column-gap: 2rem;
+  align-items: center;
+  padding: 0.9375rem 0;
+  border-top: 1px solid var(--line);
+}
+.sp-incidents li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.sp-incidents .data {
+  color: var(--soft);
+  white-space: nowrap;
+}
+.sp-incidents h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  font-size: 1.0625rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+/* Colour is for now. What is over keeps its direction and gives the colour back. */
+.sp-incidents li:not(.now) .mark {
+  color: var(--soft);
+}
+.sp-incidents .now h3 {
+  font-weight: 500;
+}
+.sp-incidents .now .data {
+  color: var(--ink);
+}
+.sp-note {
+  padding: 0.9375rem 0;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+}
+
+.sp-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 4.5rem 0 2.5rem;
+  color: var(--soft);
+  font-size: 0.8125rem;
+}
+.sp-foot .lockup {
+  height: 1.25rem;
+  color: var(--ink);
+}
+
+/* After dark the sun is low, between the words and the vane. */
+@media (prefers-color-scheme: dark) {
+  .sp-sky {
+    --sun-x: 68%;
+    --sun-y: 62%;
+  }
+}
+
+/* Too narrow for the table: each service is a block, with its ninety days across the page. */
+@media (max-width: 64rem) {
+  .sp-main {
+    padding-top: 1.5rem;
+  }
+  .sp-axis {
+    display: none;
+  }
+  .sp-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0.875rem;
+    padding: 1.125rem 0 1rem;
+  }
+  .sp-main .sp-row:first-of-type {
+    border-top: 0;
+  }
+  .sp-row .ticks {
+    grid-area: 2 / 1 / 3 / 3;
+  }
+  .sp-uptime {
+    grid-area: 3 / 1 / 4 / 3;
+    color: var(--soft);
+    text-align: left;
+  }
+  .sp-uptime:empty {
+    display: none;
+  }
+  .sp-unit {
+    display: inline;
+  }
+  .sp-state {
+    grid-area: 1 / 2;
+  }
+  .sp-incidents li {
+    grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+  }
+}
+
+/* A phone: the headline first, then the vane on the horizon. */
+@media (max-width: 40rem) {
+  .sp-sky {
+    --U: 0.44px;
+    --sun-x: 20%;
+    --sun-y: 70%;
+    --cloud-x: 100%;
+  }
+  .sp-sky .sp-wrap {
+    display: block;
+    min-height: 0;
+    padding: 1.125rem 0 calc(500 * var(--U));
+  }
+  .sp-say {
+    margin-top: 2rem;
+    font-size: clamp(2.5rem, 12vw, 3.25rem);
+  }
+  .sp-rig {
+    right: calc(-14 * var(--U));
+    bottom: calc(66 * var(--U));
+  }
+  .sp-incidents {
+    padding-top: 3rem;
+  }
+  .sp-incidents li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0.25rem;
+  }
+  .sp-when {
+    grid-area: 2 / 1;
+  }
+  .sp-incidents h3 {
+    grid-area: 1 / 1;
+  }
+  .sp-long {
+    grid-area: 1 / 2;
+  }
+}
+@media (max-width: 40rem) and (prefers-color-scheme: dark) {
+  .sp-sky {
+    --sun-x: 20%;
+    --sun-y: 78%;
+  }
+}

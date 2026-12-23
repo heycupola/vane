@@ -1,17 +1,38 @@
 //! Renders status pages. One HTML document, styles inlined, no JavaScript.
 
 use std::fmt::Write;
+use std::sync::LazyLock;
 
 use crate::model::{Day, HISTORY_DAYS, Incident, Page, Service, Status};
 
-const TOKENS: &str = include_str!("../../../packages/ui/src/styles/tokens.css");
-const STYLES: &str = include_str!("page.css");
-const VANE: &str =
-    "M16 1l6 11.5-4.6-1.55v9.55l4.1 3.25V31L16 26.75 10.5 31v-7.25l4.1-3.25v-9.55L10 12.5z";
-/// The mark on the dial's rim that the vane points at. It turns with the vane.
-const POINTER: &str = "M15.45-4.6h1.1v3.2h-1.1z";
-/// The three places the vane can come to rest.
-const STOPS: &str = "M16-4.4v2.8M28.45 3.55l1.98-1.98M33.6 16h2.8";
+/// tokens.css names its pictures by file; here they are served from `/_vane/`.
+static STYLES: LazyLock<String> = LazyLock::new(|| {
+    let tokens = include_str!("../../../packages/ui/src/styles/tokens.css");
+    let status = include_str!("../../../packages/ui/src/styles/status.css");
+    let page = include_str!("page.css");
+    format!("{}{status}{page}", tokens.replace("../assets/", "/_vane/"))
+});
+
+/// The vane, small, with its pivot at the origin. It takes its colour and its turn from the
+/// nearest `data-status`.
+const MARK: &str = "<svg class=mark viewBox=\"-10.5 -20.5 31 31\" aria-hidden=true>\
+     <path d=\"M0-20.5 5.4 0 0 10.5-5.4 0Z\"/></svg>";
+/// The vane as a favicon: broader, and the eye it turns on.
+const MARK_BROAD: &str = "M0-20.5 6.3 0 0 10.5-6.3 0Z";
+const EYE: &str = "M0-2.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z";
+/// The vane on its mast with the quarter it turns through: up, leaning, flat.
+const RIG: &str = "<svg class=\"rig settles sp-rig\" viewBox=\"-94 -316 410 410\" aria-hidden=true>\
+     <path class=arc d=\"M0-292A292 292 0 0 1 292 0\"/>\
+     <path class=stops d=\"M0-285V-299M201.5-201.5 211.4-211.4M285 0H299\"/>\
+     <path class=mast d=\"M0 7V4000\"/>\
+     <g class=turn><path class=lit fill-rule=evenodd d=\"M0-250-11 0 0 70ZM0-4A4 4 0 0 0 0 4Z\"/>\
+     <path class=shade fill-rule=evenodd d=\"M0-250 11 0 0 70ZM0-4A4 4 0 0 1 0 4Z\"/></g>\
+     <circle class=pin r=\"1.5\"/></svg>";
+/// The name: the vane and the word, Host Grotesk Medium, outlined.
+const LOCKUP: &str = "<svg class=lockup viewBox=\"-6 -943 2751 1054\" role=img aria-label=Vane>\
+     <path fill-rule=evenodd transform=\"translate(147.8 -248) scale(33.6)\" \
+     d=\"M0-20.5 4.4 0 0 10.5-4.4 0ZM0-1.65a1.65 1.65 0 1 0 0 3.3 1.65 1.65 0 0 0 0-3.3Z\"/>\
+     <path transform=\"translate(535.7 0)\" d=\"M210.7 0 25.9 -496H141.1L277 -104.6L412.3 -496H526.6L341.7 0Z M766.1 12Q708.1 12 667.7 -8.4Q627.3 -28.9 606.4 -63.1Q585.6 -97.3 585.6 -137Q585.6 -216.1 642.8 -258.9Q700 -301.6 793 -301.6Q835.1 -301.6 868 -295.4Q900.9 -289.1 921.6 -282.3V-305Q921.6 -363 890.1 -391.2Q858.6 -419.4 807.3 -419.4Q767.9 -419.4 738.1 -403.4Q708.3 -387.3 700.4 -347.1H594.3Q600.3 -400.6 630.4 -436.3Q660.6 -472 706.9 -490Q753.3 -508 807.3 -508Q915.4 -508 973.5 -453.8Q1031.6 -399.6 1031.6 -305V-174.6Q1031.6 -137.4 1036.1 -120Q1040.6 -102.6 1051.2 -98.2Q1061.9 -93.9 1079.6 -93.9H1085.3V0H1061.1Q1010.6 0 977.4 -15Q944.1 -30 931 -74.6Q906.7 -37.6 865.9 -12.8Q825.1 12 766.1 12ZM788 -74.3Q826 -74.3 853.1 -92.6Q880.3 -110.9 896.6 -141.3Q913 -171.7 917 -207Q895.3 -213.4 864.9 -219.1Q834.6 -224.9 803.7 -224.9Q750.9 -224.9 723.7 -202.7Q696.6 -180.6 696.6 -144.7Q696.6 -114.3 720.7 -94.3Q744.9 -74.3 788 -74.3Z M1157.1 0V-496H1267.1V-417.4Q1291.6 -459.4 1334.6 -483.7Q1377.6 -508 1433.1 -508Q1523.7 -508 1575 -451.7Q1626.3 -395.4 1626.3 -283.9V0H1516.3V-273Q1516.3 -343 1487.5 -378.7Q1458.7 -414.4 1400.6 -414.4Q1342.9 -414.4 1305 -373.1Q1267.1 -331.9 1267.1 -256.4V0Z M1955.4 12Q1881.4 12 1824.6 -20.5Q1767.7 -53 1735.6 -110.9Q1703.4 -168.9 1703.4 -245.6Q1703.4 -323.4 1735.1 -382.6Q1766.7 -441.7 1824 -474.9Q1881.3 -508 1956.3 -508Q2029.4 -508 2083.9 -475.8Q2138.3 -443.6 2168.1 -389.6Q2198 -335.6 2198 -269.3Q2198 -259.3 2198 -247.4Q2198 -235.6 2196.4 -222.1H1783.7V-295.9H2087.7Q2084.7 -352.3 2047.6 -385Q2010.4 -417.7 1955.6 -417.7Q1916.9 -417.7 1883.9 -400.6Q1850.9 -383.4 1831.1 -349.5Q1811.4 -315.6 1811.4 -264.3V-236.1Q1811.4 -185.7 1831 -150.4Q1850.6 -115 1883.2 -96.9Q1915.9 -78.9 1954.9 -78.9Q1998.9 -78.9 2028.9 -98.9Q2058.9 -118.9 2073.1 -152.9H2184Q2170.9 -106.1 2139.3 -68.7Q2107.7 -31.3 2061.1 -9.6Q2014.6 12 1955.4 12Z\"/></svg>";
 const MONTHS: [&str; 12] = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
@@ -20,20 +41,22 @@ pub fn status_page(page: &Page, now: i64) -> String {
     let name = escape(&page.project.name);
     let (status, headline) = headline(&page.services);
     let today = now.div_euclid(86_400);
-    let mut body = String::with_capacity(32 * 1024);
 
-    let _ = write!(body, "<header><p class=name>{name}</p>");
+    let mut bar = format!("<p class=sp-name>{name}</p>");
     if let Some(at) = page.checked_at {
-        let _ = write!(body, "<p class=soft>Last checked {}</p>", date_time(at));
+        let _ = write!(bar, "<p class=data>Last checked {}</p>", date_time(at));
     }
-    let _ = write!(
-        body,
-        "</header><main><div class=hero>{}<h1>{headline}</h1></div>",
-        dial(status)
-    );
+    let mut body = head(status, &bar, headline, "");
+    body.reserve(32 * 1024);
 
+    body.push_str("<main class=\"sp-wrap sp-main\">");
     if !page.services.is_empty() {
-        body.push_str("<section class=services aria-label=Services>");
+        let _ = write!(
+            body,
+            "<section class=sp-rows aria-label=Services>\
+             <div class=\"sp-axis data\" aria-hidden=true>\
+             <p><span>{HISTORY_DAYS} days ago</span><span>Today</span></p><span>Uptime</span></div>"
+        );
         for service in &page.services {
             let days: Vec<&Day> = page
                 .days
@@ -47,29 +70,72 @@ pub fn status_page(page: &Page, now: i64) -> String {
     }
     body.push_str("</main>");
 
-    document(&format!("{name} status"), headline, &body)
+    document(&format!("{name} status"), headline, status, &body)
 }
 
 pub fn message_page(title: &str, text: &str) -> String {
-    let body = format!(
-        "<main class=message>{}<h1>{title}</h1><p class=soft>{text}</p></main>",
-        dial(Status::Unknown)
-    );
-    document(title, text, &body)
+    let body = head(Status::Unknown, "", title, text);
+    document(title, text, Status::Unknown, &body)
+}
+
+/// The vane on its sky as a favicon, turned to the status. Keep in step with tokens.css.
+pub fn icon(status: Status) -> String {
+    let (top, horizon, ink, turn) = match status {
+        Status::Degraded => ("#dfb25d", "#a8782c", "#1d1405", 45),
+        Status::Down => ("#19181f", "#dc421c", "#fff", 90),
+        Status::Up | Status::Unknown => ("#0b409a", "#3b86e0", "#fff", 0),
+    };
+    // Lying down, a vane with an eye reads as an eye, so only the upright one keeps it.
+    let eye = if turn == 0 { EYE } else { "" };
+    format!(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\">\
+         <linearGradient id=\"s\" x2=\"0\" y2=\"1\"><stop stop-color=\"{top}\"/>\
+         <stop offset=\"1\" stop-color=\"{horizon}\"/></linearGradient>\
+         <rect width=\"32\" height=\"32\" fill=\"url(#s)\"/>\
+         <path fill=\"{ink}\" fill-rule=\"evenodd\" \
+         transform=\"translate(16 16) scale(.82) rotate({turn}) translate(0 5)\" \
+         d=\"{MARK_BROAD}{eye}\"/></svg>"
+    )
+}
+
+/// The top of a page: the sky for the status, with the vane and the headline on it.
+/// `bar`, `headline` and `note` must already be safe to put in HTML.
+fn head(status: Status, bar: &str, headline: &str, note: &str) -> String {
+    let note = match note {
+        "" => String::new(),
+        _ => format!("<p class=sp-sub>{note}</p>"),
+    };
+    // A page that is only a message is all sky.
+    let alone = if bar.is_empty() { " sp-alone" } else { "" };
+    format!(
+        "<header class=\"sky sp-sky{alone}\" data-status={}><div class=sp-wrap>\
+         <div class=sp-bar>{bar}</div>{RIG}\
+         <div><h1 class=\"display sp-say\">{headline}</h1>{note}</div></div></header>",
+        status.as_str()
+    )
 }
 
 /// `title`, `description` and `body` must already be safe to put in HTML.
-fn document(title: &str, description: &str, body: &str) -> String {
+fn document(title: &str, description: &str, status: Status, body: &str) -> String {
+    // The top of each sky by day and after dark, for the browser's own frame.
+    let (icon, day, dusk) = match status {
+        Status::Up => ("icon", "#093c8e", "#030817"),
+        Status::Degraded => ("icon-degraded", "#cf9f4b", "#110c05"),
+        Status::Down => ("icon-down", "#0f1015", "#050508"),
+        Status::Unknown => ("icon", "#4d596c", "#07090e"),
+    };
     format!(
         "<!doctype html><html lang=en><head><meta charset=utf-8>\
          <meta name=viewport content=\"width=device-width,initial-scale=1\">\
          <title>{title}</title><meta name=description content=\"{description}\">\
-         <link rel=icon href=/_vane/icon.svg type=image/svg+xml>\
-         <link rel=preload href=/_vane/geist.woff2 as=font type=font/woff2 crossorigin>\
-         <link rel=preload href=/_vane/serif.woff2 as=font type=font/woff2 crossorigin>\
-         <style>{TOKENS}{STYLES}</style></head><body>{body}\
-         <footer>Powered by <svg viewBox=\"10 1 12 30\" aria-hidden=true><path d=\"{VANE}\"/></svg>\
-         <b>vane</b></footer></body></html>"
+         <meta name=theme-color content=\"{day}\" media=\"(prefers-color-scheme: light)\">\
+         <meta name=theme-color content=\"{dusk}\" media=\"(prefers-color-scheme: dark)\">\
+         <link rel=icon href=/_vane/{icon}.svg type=image/svg+xml>\
+         <link rel=preload href=/_vane/host-grotesk.woff2 as=font type=font/woff2 crossorigin>\
+         <link rel=preload href=/_vane/azeret-mono.woff2 as=font type=font/woff2 crossorigin>\
+         <style>{}</style></head><body>{body}\
+         <footer class=\"sp-wrap sp-foot\">Powered by {LOCKUP}</footer></body></html>",
+        *STYLES
     )
 }
 
@@ -92,14 +158,10 @@ fn headline(services: &[Service]) -> (Status, &'static str) {
 }
 
 fn write_service(out: &mut String, service: &Service, days: &[&Day], today: i64) {
-    let status = service.current();
     let _ = write!(
         out,
-        "<article><div class=row><h2>{}</h2><p class={}>{}{}</p></div><div class=ticks aria-hidden=true>",
+        "<article class=sp-row><h2 class=sp-n>{}</h2><div class=ticks aria-hidden=true>",
         escape(&service.name),
-        status.as_str(),
-        status.label(),
-        vane(status),
     );
     for day in today - HISTORY_DAYS + 1..=today {
         match days.iter().find(|entry| entry.day == day) {
@@ -115,73 +177,58 @@ fn write_service(out: &mut String, service: &Service, days: &[&Day], today: i64)
             None => out.push_str("<i></i>"),
         }
     }
+    out.push_str("</div><p class=\"sp-uptime data\">");
     let total: u32 = days.iter().map(|day| day.total()).sum();
     let down: u32 = days.iter().map(|day| day.down).sum();
-    let uptime = if total == 0 {
-        "No history yet".to_owned()
-    } else {
-        format!("{} uptime", percent(total - down, total))
-    };
+    if total > 0 {
+        let _ = write!(
+            out,
+            "{}<span class=sp-unit> uptime</span>",
+            percent(total - down, total)
+        );
+    }
+    let status = service.current();
     let _ = write!(
         out,
-        "</div><div class=axis><span>{HISTORY_DAYS} days ago</span><span>{uptime}</span><span>Today</span></div></article>"
+        "</p><p class=sp-state data-status={}>{MARK}{}</p></article>",
+        status.as_str(),
+        status.label(),
     );
 }
 
 fn write_incidents(out: &mut String, incidents: &[Incident], now: i64) {
-    out.push_str("<section class=incidents><h2>Incidents</h2>");
+    out.push_str("<section class=sp-incidents><h2 class=label>Incidents</h2>");
     if incidents.is_empty() {
         let _ = write!(
             out,
-            "<p class=soft>None in the last {HISTORY_DAYS} days.</p>"
+            "<p class=sp-note>None in the last {HISTORY_DAYS} days</p>"
         );
     } else {
         out.push_str("<ul>");
     }
     for incident in incidents {
-        let verb = match incident.status {
-            Status::Down => "was down",
-            _ => "was degraded",
-        };
-        let ongoing = match incident.status {
-            Status::Down => "is down",
-            _ => "is degraded",
+        let over = incident.ended_at.is_some();
+        let verb = match (incident.status, over) {
+            (Status::Down, true) => "was down",
+            (Status::Down, false) => "is down",
+            (_, true) => "was degraded",
+            (_, false) => "is degraded",
         };
         let length = duration(incident.ended_at.unwrap_or(now) - incident.started_at);
         let _ = write!(
             out,
-            "<li>{}<div><h3>{} {}</h3><p class=soft>{}</p></div><p class=soft>{length}</p></li>",
-            vane(incident.status),
-            escape(&incident.name),
-            if incident.ended_at.is_some() {
-                verb
-            } else {
-                ongoing
-            },
+            "<li data-status={}{}><p class=\"sp-when data\">{}</p><h3>{MARK}{} {verb}</h3>\
+             <p class=\"sp-long data\">{length}</p></li>",
+            incident.status.as_str(),
+            if over { "" } else { " class=now" },
             date_time(incident.started_at),
+            escape(&incident.name),
         );
     }
     if !incidents.is_empty() {
         out.push_str("</ul>");
     }
     out.push_str("</section>");
-}
-
-fn vane(status: Status) -> String {
-    format!(
-        "<svg class=\"vane small\" data-status={} viewBox=\"0 0 32 32\" fill=currentColor aria-hidden=true><path d=\"{VANE}\"/></svg>",
-        status.as_str()
-    )
-}
-
-/// The vane on its dial, for the top of the page.
-fn dial(status: Status) -> String {
-    format!(
-        "<svg class=dial data-status={} viewBox=\"-6 -6 44 44\" aria-hidden=true>\
-         <circle class=face cx=16 cy=16 r=21.5 /><circle class=rose cx=16 cy=16 r=19 pathLength=72 />\
-         <path class=stops d=\"{STOPS}\"/><path class=needle d=\"{POINTER}{VANE}\"/></svg>",
-        status.as_str()
-    )
 }
 
 fn escape(text: &str) -> String {
@@ -335,5 +382,21 @@ mod tests {
         assert!(!html.contains("<script>"));
         assert!(html.contains("API &amp; co"));
         assert_eq!(html.matches("<i>").count(), HISTORY_DAYS as usize);
+    }
+
+    #[test]
+    fn the_sky_follows_the_worst_service() {
+        let html = status_page(&page(vec![service("API", Status::Down, None)]), NOW);
+        assert!(html.contains("<header class=\"sky sp-sky\" data-status=down>"));
+        assert!(html.contains("href=/_vane/icon-down.svg"));
+        assert!(icon(Status::Down).contains("rotate(90)"));
+        assert!(message_page("Page not found", "").contains("data-status=unknown"));
+    }
+
+    #[test]
+    fn pictures_are_served_from_the_page_itself() {
+        let html = message_page("Page not found", "");
+        assert!(html.contains("url(\"/_vane/sky-overcast.webp\")"));
+        assert!(!html.contains("../assets/"));
     }
 }

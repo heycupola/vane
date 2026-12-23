@@ -7,14 +7,11 @@ mod page;
 mod store;
 
 use host::Target;
+use model::Status;
 use worker::{
     Cache, Context, D1Database, Date, Env, Method, Request, Response, Result, ScheduleContext,
     ScheduledEvent, console_error, event,
 };
-
-const FONT: &[u8] = include_bytes!("../../../packages/ui/src/assets/geist.woff2");
-const SERIF: &[u8] = include_bytes!("../../../packages/ui/src/assets/instrument-serif.woff2");
-const ICON: &str = include_str!("../../../packages/ui/src/assets/vane.svg");
 
 /// A cached page younger than this is served as is.
 const FRESH: i64 = 15;
@@ -33,10 +30,14 @@ async fn fetch(req: Request, env: Env, ctx: Context) -> Result<Response> {
     if !matches!(req.method(), Method::Get | Method::Head) {
         return Response::error("Method not allowed", 405);
     }
-    match req.path().as_str() {
-        "/_vane/geist.woff2" => return asset(Response::from_bytes(FONT.to_vec())?, "font/woff2"),
-        "/_vane/serif.woff2" => return asset(Response::from_bytes(SERIF.to_vec())?, "font/woff2"),
-        "/_vane/icon.svg" | "/favicon.ico" => return asset(Response::ok(ICON)?, "image/svg+xml"),
+    let path = req.path();
+    if let Some((bytes, kind)) = file(&path) {
+        return asset(Response::from_bytes(bytes.to_vec())?, kind);
+    }
+    match path.as_str() {
+        "/_vane/icon.svg" | "/favicon.ico" => return icon(Status::Up),
+        "/_vane/icon-degraded.svg" => return icon(Status::Degraded),
+        "/_vane/icon-down.svg" => return icon(Status::Down),
         "/" => {}
         _ => {
             return html(
@@ -163,6 +164,33 @@ fn html(body: String, status: u16) -> Result<Response> {
     headers.set("referrer-policy", "strict-origin-when-cross-origin")?;
     headers.set("cache-control", "no-store")?;
     Ok(response)
+}
+
+/// What a page asks for besides its own HTML: the fonts, and the cloud and grain of its sky.
+fn file(path: &str) -> Option<(&'static [u8], &'static str)> {
+    macro_rules! from_ui {
+        ($name:literal) => {
+            include_bytes!(concat!("../../../packages/ui/src/assets/", $name)).as_slice()
+        };
+    }
+    Some(match path.strip_prefix("/_vane/")? {
+        "host-grotesk.woff2" => (from_ui!("host-grotesk.woff2"), "font/woff2"),
+        "azeret-mono.woff2" => (from_ui!("azeret-mono.woff2"), "font/woff2"),
+        "grain.webp" => (from_ui!("grain.webp"), "image/webp"),
+        "sky-clear.webp" => (from_ui!("sky-clear.webp"), "image/webp"),
+        "sky-clear-dusk.webp" => (from_ui!("sky-clear-dusk.webp"), "image/webp"),
+        "sky-haze.webp" => (from_ui!("sky-haze.webp"), "image/webp"),
+        "sky-haze-dusk.webp" => (from_ui!("sky-haze-dusk.webp"), "image/webp"),
+        "sky-storm.webp" => (from_ui!("sky-storm.webp"), "image/webp"),
+        "sky-storm-dusk.webp" => (from_ui!("sky-storm-dusk.webp"), "image/webp"),
+        "sky-overcast.webp" => (from_ui!("sky-overcast.webp"), "image/webp"),
+        "sky-overcast-dusk.webp" => (from_ui!("sky-overcast-dusk.webp"), "image/webp"),
+        _ => return None,
+    })
+}
+
+fn icon(status: Status) -> Result<Response> {
+    asset(Response::ok(page::icon(status))?, "image/svg+xml")
 }
 
 fn asset(mut response: Response, content_type: &str) -> Result<Response> {

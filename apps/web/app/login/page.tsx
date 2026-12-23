@@ -1,4 +1,4 @@
-import { Dial, Logo } from "@repo/ui/components/vane";
+import { Lockup, Rig } from "@repo/ui/components/vane";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -27,29 +27,39 @@ export default async function Login({
 
   return (
     <>
-      <header className="spread py-5">
-        <Link href="/" className="inline-block">
-          <Logo className="text-lg" />
-        </Link>
-      </header>
-      <main className="m-auto flex w-full max-w-[22rem] flex-col items-center px-5 pt-8 pb-28 text-center">
-        <Dial status="up" className="size-24" />
-        <h1 className="display mt-8 text-[2.75rem]">Sign in to Vane</h1>
-        <p className="mt-3 text-soft">This also creates new accounts.</p>
-        <form action={signIn} className="mt-8 grid w-full">
-          <SubmitButton className="button h-11">
-            <svg viewBox="0 0 16 16" fill="currentColor" className="size-4" aria-hidden="true">
-              <path d="M8 0c4.420 0 8 3.580 8 8a8.013 8.013 0 0 1-5.450 7.590c-.4.080-.55-.17-.55-.38 0-.27.010-1.130.010-2.200 0-.75-.25-1.230-.54-1.480 1.780-.2 3.650-.88 3.650-3.950 0-.88-.31-1.590-.82-2.150.080-.2.360-1.020-.080-2.120 0 0-.67-.22-2.200.820-.64-.18-1.320-.27-2-.27s-1.360.090-2 .27c-1.530-1.030-2.200-.82-2.200-.82-.44 1.100-.16 1.920-.080 2.120-.51.560-.82 1.280-.82 2.150 0 3.060 1.860 3.750 3.640 3.950-.23.2-.44.550-.51 1.070-.46.210-1.610.550-2.330-.66-.15-.24-.6-.83-1.230-.82-.67.010-.27.380.010.530.340.190.730.900.820 1.130.16.450.68 1.310 2.690.940 0 .67.010 1.300.010 1.490 0 .21-.15.450-.55.380A7.995 7.995 0 0 1 0 8c0-4.420 3.580-8 8-8Z" />
-            </svg>
-            Continue with GitHub
-          </SubmitButton>
-        </form>
-        {error && (
-          <p role="alert" className="mt-4 text-down">
+      <main className="hero tall">
+        <div className="sky" />
+        <nav>
+          <Link href="/" aria-label="Vane">
+            <Lockup />
+          </Link>
+        </nav>
+        <div className="stage">
+          <div className="post">
+            <Rig className="settles" />
+          </div>
+          <h1 className="display">
+            <span>Sign in</span> <span>to Vane.</span>
+          </h1>
+          <form action={signIn} className="foot">
+            <SubmitButton className="plinth">
+              <svg viewBox="0 0 16 16" fill="currentColor" className="size-4.5" aria-hidden="true">
+                <path d="M8 0c4.420 0 8 3.580 8 8a8.013 8.013 0 0 1-5.450 7.590c-.4.080-.55-.17-.55-.38 0-.27.010-1.130.010-2.200 0-.75-.25-1.230-.54-1.480 1.780-.2 3.650-.88 3.650-3.950 0-.88-.31-1.590-.82-2.150.080-.2.360-1.020-.080-2.120 0 0-.67-.22-2.200.820-.64-.18-1.320-.27-2-.27s-1.360.090-2 .27c-1.530-1.030-2.200-.82-2.200-.82-.44 1.100-.16 1.920-.080 2.120-.51.560-.82 1.280-.82 2.150 0 3.060 1.860 3.750 3.640 3.950-.23.2-.44.550-.51 1.070-.46.210-1.610.550-2.330-.66-.15-.24-.6-.83-1.230-.82-.67.010-.27.380.010.530.340.190.730.900.820 1.130.16.450.68 1.310 2.690.940 0 .67.010 1.300.010 1.490 0 .21-.15.450-.55.380A7.995 7.995 0 0 1 0 8c0-4.420 3.580-8 8-8Z" />
+              </svg>
+              Continue with GitHub
+            </SubmitButton>
+          </form>
+        </div>
+      </main>
+      <footer className="sp-wrap flex min-h-22 items-center text-[0.9375rem] text-soft">
+        {error ? (
+          <p role="alert" className="font-medium text-down">
             GitHub did not sign you in. Please try again.
           </p>
+        ) : (
+          <p>This also creates new accounts.</p>
         )}
-      </main>
+      </footer>
     </>
   );
 }

@@ -1,23 +1,32 @@
 "use client";
 
-import { type ReactNode, startTransition, useActionState, useRef } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  startTransition,
+  useActionState,
+  useRef,
+} from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/app/dashboard/actions";
 
 export function SubmitButton({
   children,
-  className,
   confirm,
+  ...button
 }: {
   children: ReactNode;
-  className: string;
+  /** Asked before the form is sent. */
   confirm?: string;
-}) {
+} & Pick<
+  ComponentProps<"button">,
+  "className" | "name" | "value" | "title" | "aria-label" | "aria-pressed"
+>) {
   const { pending } = useFormStatus();
   return (
     <button
+      {...button}
       type="submit"
-      className={className}
       disabled={pending}
       aria-busy={pending}
       onClick={(event) => {
@@ -68,7 +77,7 @@ export function ActionForm({
         ))}
       <div className={className}>{children}</div>
       {state?.error && (
-        <p role="alert" className="mt-2 text-[0.8125rem] text-down">
+        <p role="alert" className="mt-2 text-[0.8125rem] font-medium text-down">
           {state.error}
         </p>
       )}

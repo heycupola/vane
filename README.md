@@ -2,14 +2,14 @@
 
 Status pages, and nothing else. Add your services, connect your domain, and share one page that shows what is up.
 
-![A Vane status page](.github/assets/status-page.png)
+![A Vane status page](.github/assets/status-page.jpg)
 
 - **Automatic checks.** Every URL is checked once a minute. Two failed tries in a row mark it down.
 - **Manual override.** Set any service to operational, degraded or down, and clear it when you are done.
 - **Your own domain.** Every project gets a subdomain and can have one custom domain, with its certificate.
 - **90 days of history.** Uptime and incidents come from the checks. There is nothing to write up.
 
-A weather vane shows its status by where it points: up is up, leaning is degraded, flat is down. The shape carries the meaning, so nobody has to tell colours apart.
+A weather vane shows its status by where it points: up is up, leaning is degraded, flat is down. The sky behind it says the same thing as weather: clear, haze, storm. The shape carries the meaning, so nobody has to tell colours apart.
 
 ## How it works
 
@@ -20,7 +20,7 @@ apps/
 
 packages/
   db/      D1 schema, migrations and shared types
-  ui/      Colours, fonts, logo and status marks, used by both apps
+  ui/      Colours, fonts, skies, logo and status marks, used by both apps
   typescript-config/
 ```
 
@@ -58,4 +58,4 @@ See [DEPLOY.md](DEPLOY.md).
 
 ## License
 
-[MIT](LICENSE), by [Cupola](https://github.com/heycupola). [Geist](packages/ui/src/assets/geist-LICENSE.txt) and [Instrument Serif](packages/ui/src/assets/instrument-serif-LICENSE.txt) are licensed under the SIL Open Font License.
+[MIT](LICENSE), by [Cupola](https://github.com/heycupola). [Host Grotesk](packages/ui/src/assets/host-grotesk-LICENSE.txt) and [Azeret Mono](packages/ui/src/assets/azeret-mono-LICENSE.txt) are licensed under the SIL Open Font License.
