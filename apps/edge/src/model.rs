@@ -1,0 +1,101 @@
+use serde::{Deserialize, Serialize};
+
+/// Days shown on a status page. Keep in step with `HISTORY_DAYS` in packages/db.
+pub const HISTORY_DAYS: i64 = 90;
+
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Status {
+    Up,
+    Degraded,
+    Down,
+    Unknown,
+}
+
+impl Status {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Status::Up => "up",
+            Status::Degraded => "degraded",
+            Status::Down => "down",
+            Status::Unknown => "unknown",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Status::Up => "Operational",
+            Status::Degraded => "Degraded",
+            Status::Down => "Down",
+            Status::Unknown => "Not checked yet",
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Project {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Service {
+    pub id: String,
+    pub name: String,
+    #[serde(rename = "override")]
+    pub manual: Option<Status>,
+    pub status: Status,
+}
+
+impl Service {
+    /// A status set by hand wins over the last check.
+    pub fn current(&self) -> Status {
+        self.manual.unwrap_or(self.status)
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Day {
+    pub service_id: String,
+    pub day: i64,
+    pub up: u32,
+    pub degraded: u32,
+    pub down: u32,
+}
+
+impl Day {
+    pub fn total(&self) -> u32 {
+        self.up + self.degraded + self.down
+    }
+
+    /// A day leans if anything went wrong, and falls once 5% of its checks failed.
+    pub fn status(&self) -> Status {
+        let total = self.total();
+        if total == 0 {
+            Status::Unknown
+        } else if self.down * 20 >= total {
+            Status::Down
+        } else if self.down + self.degraded > 0 {
+            Status::Degraded
+        } else {
+            Status::Up
+        }
+    }
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Incident {
+    pub name: String,
+    pub status: Status,
+    pub started_at: i64,
+    pub ended_at: Option<i64>,
+}
+
+#[derive(Debug)]
+pub struct Page {
+    pub project: Project,
+    pub services: Vec<Service>,
+    pub days: Vec<Day>,
+    pub incidents: Vec<Incident>,
+    pub checked_at: Option<i64>,
+}

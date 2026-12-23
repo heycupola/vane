@@ -1,0 +1,38 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@source "../components";
+
+@theme inline {
+  --color-*: initial;
+  --color-paper: var(--paper);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-up: var(--up);
+  --color-degraded: var(--degraded);
+  --color-down: var(--down);
+}
+
+@layer base {
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--up) 25%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--up);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+}

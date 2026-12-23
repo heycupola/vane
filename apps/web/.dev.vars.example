@@ -1,0 +1,10 @@
+# Copy to .dev.vars. Generate the secret with: openssl rand -base64 32
+BETTER_AUTH_SECRET=
+
+# GitHub OAuth app with callback http://localhost:3000/api/auth/callback/github
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+
+# Only needed for custom domains. The token needs "SSL and Certificates: Edit" on the zone.
+CLOUDFLARE_API_TOKEN=
+CLOUDFLARE_ZONE_ID=

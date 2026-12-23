@@ -1,0 +1,18 @@
+{
+  "name": "edge",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "dev": "wrangler dev --port 8787 --test-scheduled --persist-to ../../.wrangler/state",
+    "build": "worker-build --release",
+    "lint": "cargo clippy --all-targets -- -D warnings",
+    "format": "cargo fmt",
+    "format:check": "cargo fmt --check",
+    "test": "cargo test",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "catalog:"
+  }
+}

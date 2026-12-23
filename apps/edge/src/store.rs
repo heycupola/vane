@@ -1,0 +1,159 @@
+use worker::{D1Database, D1PreparedStatement, D1Type, Result};
+
+use crate::check::{Check, Checked};
+use crate::host::Target;
+use crate::model::{HISTORY_DAYS, Page, Project, Status};
+
+#[derive(serde::Deserialize)]
+struct Heartbeat {
+    checked_at: Option<i64>,
+}
+
+fn int(value: i64) -> D1Type<'static> {
+    // D1 takes numbers as doubles; Unix seconds fit exactly.
+    D1Type::Real(value as f64)
+}
+
+pub async fn page(db: &D1Database, target: &Target, now: i64) -> Result<Option<Page>> {
+    let (sql, key) = match target {
+        Target::Slug(slug) => ("SELECT id, name FROM projects WHERE slug = ?", slug),
+        Target::Domain(domain) => (
+            "SELECT id, name FROM projects WHERE domain = ? AND domain_status = 'active'",
+            domain,
+        ),
+    };
+    let Some(project) = db
+        .prepare(sql)
+        .bind_refs(&D1Type::Text(key))?
+        .first::<Project>(None)
+        .await?
+    else {
+        return Ok(None);
+    };
+
+    let id = D1Type::Text(&project.id);
+    let since = now - HISTORY_DAYS * 86_400;
+    let mut results = db
+        .batch(vec![
+            db.prepare("SELECT id, name, override, status FROM services WHERE project_id = ? ORDER BY created_at, id")
+                .bind_refs(&id)?,
+            db.prepare(
+                "SELECT days.* FROM services JOIN days ON days.service_id = services.id
+                 WHERE services.project_id = ? AND days.day > ?",
+            )
+            .bind_refs(&[D1Type::Text(&project.id), int(since.div_euclid(86_400))])?,
+            db.prepare(
+                "SELECT services.name, incidents.status, started_at, ended_at
+                 FROM services JOIN incidents ON incidents.service_id = services.id
+                 WHERE services.project_id = ? AND (ended_at IS NULL OR ended_at > ?)
+                 ORDER BY ended_at IS NULL DESC, started_at DESC LIMIT 10",
+            )
+            .bind_refs(&[D1Type::Text(&project.id), int(since)])?,
+            db.prepare("SELECT checked_at FROM heartbeat"),
+        ])
+        .await?
+        .into_iter();
+    let mut next = || {
+        results
+            .next()
+            .ok_or_else(|| worker::Error::from("missing batch result"))
+    };
+
+    Ok(Some(Page {
+        services: next()?.results()?,
+        days: next()?.results()?,
+        incidents: next()?.results()?,
+        checked_at: next()?
+            .results::<Heartbeat>()?
+            .first()
+            .and_then(|row| row.checked_at),
+        project,
+    }))
+}
+
+pub async fn checks(db: &D1Database) -> Result<Vec<Check>> {
+    // Services that are down answer slowest, so they wait until everyone else has had a turn.
+    db.prepare("SELECT id, url, override, status FROM services ORDER BY status = 'down'")
+        .all()
+        .await?
+        .results()
+}
+
+/// Counts each result towards today and, when a status changed, closes the open incident and
+/// starts a new one. Every insert re-reads the service, so one deleted mid-round is skipped.
+pub async fn record(db: &D1Database, results: &[Checked], now: i64) -> Result<()> {
+    let mut statements: Vec<D1PreparedStatement> = Vec::new();
+    for Checked { check, status } in results {
+        let id = D1Type::Text(&check.id);
+        let column = status.as_str();
+        statements.push(
+            db.prepare(format!(
+                "INSERT INTO days (service_id, day, {column}) SELECT id, ?, 1 FROM services WHERE id = ?
+                 ON CONFLICT DO UPDATE SET {column} = {column} + 1"
+            ))
+            .bind_refs(&[int(now.div_euclid(86_400)), D1Type::Text(&check.id)])?,
+        );
+        if *status == check.status {
+            continue;
+        }
+        statements.push(
+            db.prepare("UPDATE services SET status = ? WHERE id = ?")
+                .bind_refs(&[D1Type::Text(column), D1Type::Text(&check.id)])?,
+        );
+        statements.push(
+            db.prepare(
+                "UPDATE incidents SET ended_at = ? WHERE service_id = ? AND ended_at IS NULL",
+            )
+            .bind_refs(&[int(now), D1Type::Text(&check.id)])?,
+        );
+        if *status != Status::Up {
+            statements.push(
+                db.prepare(
+                    "INSERT INTO incidents (service_id, status, started_at)
+                     SELECT id, status, ? FROM services WHERE id = ?",
+                )
+                .bind_refs(&[int(now), id])?,
+            );
+        }
+    }
+    if !statements.is_empty() {
+        db.batch(statements).await?;
+    }
+    Ok(())
+}
+
+/// Claims the round, unless an earlier one is still running. Two at once would both see the same
+/// change and record it twice.
+pub async fn lock(db: &D1Database, now: i64, until: i64) -> Result<bool> {
+    let claimed: Option<i64> = db
+        .prepare(
+            "INSERT INTO heartbeat (id, locked_until) VALUES (1, ?)
+             ON CONFLICT DO UPDATE SET locked_until = excluded.locked_until WHERE locked_until <= ?
+             RETURNING id",
+        )
+        .bind_refs(&[int(until), int(now)])?
+        .first(Some("id"))
+        .await?;
+    Ok(claimed.is_some())
+}
+
+/// Lets the next round start and notes when this one was.
+pub async fn unlock(db: &D1Database, now: i64) -> Result<()> {
+    db.prepare("UPDATE heartbeat SET checked_at = ?, locked_until = 0")
+        .bind_refs(&int(now))?
+        .run()
+        .await?;
+    Ok(())
+}
+
+pub async fn prune(db: &D1Database, now: i64) -> Result<()> {
+    let since = now - HISTORY_DAYS * 86_400;
+    db.batch(vec![
+        db.prepare("DELETE FROM days WHERE day <= ?")
+            .bind_refs(&int(since.div_euclid(86_400)))?,
+        db.prepare("DELETE FROM incidents WHERE ended_at < ?")
+            .bind_refs(&int(since))?,
+    ])
+    .await?;
+    Ok(())
+}

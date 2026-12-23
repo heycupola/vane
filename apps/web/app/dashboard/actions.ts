@@ -1,0 +1,247 @@
+"use server";
+
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import type { Project } from "@repo/db";
+import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { getAuth, requireUser } from "@/lib/auth";
+import { db, now } from "@/lib/db";
+import {
+  createHostname,
+  deleteHostname,
+  domainsEnabled,
+  domainTarget,
+  hostnameStatus,
+  pointsAt,
+} from "@/lib/domains";
+import { parseDomain, parseUrl, slugify, text } from "@/lib/input";
+
+export type FormState = { error?: string } | null;
+
+const MAX_PROJECTS = 20;
+/** Per account, so nobody can fill a round of checks on their own. */
+const MAX_SERVICES = 100;
+/** How long someone may hold a domain without pointing it at us before others can claim it. */
+const CLAIM_SECONDS = 86_400;
+
+const isUnique = (error: unknown) => String(error).includes("UNIQUE constraint failed");
+
+async function ownProject(form: FormData): Promise<Project> {
+  const user = await requireUser();
+  const project = await db()
+    .prepare("SELECT * FROM projects WHERE id = ? AND user_id = ?")
+    .bind(String(form.get("project")), user.id)
+    .first<Project>();
+  return project ?? redirect("/dashboard");
+}
+
+const refresh = (project: Project) => revalidatePath(`/dashboard/${project.slug}`);
+
+export async function signOut() {
+  await getAuth().api.signOut({ headers: await headers() });
+  redirect("/");
+}
+
+export async function createProject(_: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const name = text(form.get("name"), 60);
+  if (!name) return { error: "Give it a name of up to 60 characters." };
+
+  const base = slugify(name);
+  const suffix = crypto.randomUUID().slice(0, 4);
+  const slugs = base ? [base, `${base}-${suffix}`] : [`page-${suffix}`];
+  for (const slug of slugs) {
+    try {
+      const { meta } = await db()
+        .prepare(
+          `INSERT INTO projects (id, user_id, name, slug, created_at)
+           SELECT ?1, ?2, ?3, ?4, ?5
+           WHERE (SELECT count(*) FROM projects WHERE user_id = ?2) < ?6`,
+        )
+        .bind(crypto.randomUUID(), user.id, name, slug, now(), MAX_PROJECTS)
+        .run();
+      if (meta.changes === 0) return { error: `You can have up to ${MAX_PROJECTS} projects.` };
+    } catch (error) {
+      if (isUnique(error)) continue;
+      throw error;
+    }
+    redirect(`/dashboard/${slug}`);
+  }
+  return { error: "That address is taken. Try a slightly different name." };
+}
+
+export async function deleteProject(_: FormState, form: FormData): Promise<FormState> {
+  const project = await ownProject(form);
+  if (project.domain_id) {
+    try {
+      await deleteHostname(project.domain_id);
+    } catch (error) {
+      console.error(error);
+      return { error: "We could not disconnect its domain. Try again in a moment." };
+    }
+  }
+  await db().prepare("DELETE FROM projects WHERE id = ?").bind(project.id).run();
+  redirect("/dashboard");
+}
+
+function readService(form: FormData): { name: string; url: string | null } | { error: string } {
+  const name = text(form.get("name"), 60);
+  if (!name) return { error: "Give the service a name of up to 60 characters." };
+  const input = String(form.get("url") ?? "").trim();
+  if (!input) return { name, url: null };
+  const url = input.length <= 2048 ? parseUrl(input) : null;
+  return url ? { name, url } : { error: "Enter a public URL, like https://acme.com/health." };
+}
+
+export async function addService(_: FormState, form: FormData): Promise<FormState> {
+  const project = await ownProject(form);
+  const service = readService(form);
+  if ("error" in service) return service;
+  const { meta } = await db()
+    .prepare(
+      `INSERT INTO services (id, project_id, name, url, created_at)
+       SELECT ?1, ?2, ?3, ?4, ?5
+       WHERE (SELECT count(*) FROM services JOIN projects ON projects.id = services.project_id
+              WHERE projects.user_id = ?7) < ?6`,
+    )
+    .bind(
+      crypto.randomUUID(),
+      project.id,
+      service.name,
+      service.url,
+      now(),
+      MAX_SERVICES,
+      project.user_id,
+    )
+    .run();
+  if (meta.changes === 0) return { error: `You can have up to ${MAX_SERVICES} services in total.` };
+  refresh(project);
+  return null;
+}
+
+export async function updateService(_: FormState, form: FormData): Promise<FormState> {
+  const project = await ownProject(form);
+  const service = readService(form);
+  if ("error" in service) return service;
+  await db()
+    .prepare("UPDATE services SET name = ?, url = ? WHERE id = ? AND project_id = ?")
+    .bind(service.name, service.url, String(form.get("service")), project.id)
+    .run();
+  refresh(project);
+  return null;
+}
+
+export async function setOverride(form: FormData): Promise<void> {
+  const project = await ownProject(form);
+  const value = String(form.get("override"));
+  const override = ["up", "degraded", "down"].includes(value) ? value : null;
+  await db()
+    .prepare("UPDATE services SET override = ? WHERE id = ? AND project_id = ?")
+    .bind(override, String(form.get("service")), project.id)
+    .run();
+  refresh(project);
+}
+
+export async function deleteService(_: FormState, form: FormData): Promise<FormState> {
+  const project = await ownProject(form);
+  await db()
+    .prepare("DELETE FROM services WHERE id = ? AND project_id = ?")
+    .bind(String(form.get("service")), project.id)
+    .run();
+  refresh(project);
+  return null;
+}
+
+export async function connectDomain(_: FormState, form: FormData): Promise<FormState> {
+  const project = await ownProject(form);
+  if (project.domain) return { error: "Remove the current domain first." };
+  if (!domainsEnabled()) return { error: "Custom domains are not set up on this server yet." };
+  const root = getCloudflareContext().env.ROOT_DOMAIN;
+  const domain = parseDomain(String(form.get("domain") ?? "").trim(), root);
+  if (!domain) return { error: "Enter a domain you own, like status.acme.com." };
+
+  // Reserve it in our database first, so two projects never share one hostname.
+  try {
+    const [, reserved] = await db().batch([
+      db()
+        .prepare(`UPDATE projects SET domain = NULL, domain_id = NULL, domain_status = NULL
+           WHERE domain = ? AND domain_status = 'pending' AND domain_at < ?`)
+        .bind(domain, now() - CLAIM_SECONDS),
+      db()
+        .prepare(
+          `UPDATE projects SET domain = ?, domain_status = 'pending', domain_at = ?
+           WHERE id = ? AND domain IS NULL`,
+        )
+        .bind(domain, now(), project.id),
+    ]);
+    if (!reserved?.meta.changes) return { error: "Remove the current domain first." };
+  } catch (error) {
+    if (isUnique(error)) return { error: "That domain is already connected to a project." };
+    throw error;
+  }
+
+  try {
+    const id = await createHostname(domain);
+    const { meta } = await db()
+      .prepare("UPDATE projects SET domain_id = ? WHERE id = ? AND domain = ?")
+      .bind(id, project.id, domain)
+      .run();
+    // Removed while Cloudflare was busy: leave nothing behind.
+    if (!meta.changes) await deleteHostname(id);
+  } catch (error) {
+    console.error(error);
+    await clearDomain(project.id, domain);
+    return { error: "Cloudflare did not accept that domain. Check the spelling and try again." };
+  }
+  refresh(project);
+  return null;
+}
+
+export async function checkDomain(_: FormState, form: FormData): Promise<FormState> {
+  const project = await ownProject(form);
+  const { domain, domain_id: id } = project;
+  if (!domain || !id) return { error: "Remove the domain and connect it again." };
+  try {
+    if (!(await pointsAt(domain, domainTarget(project)))) {
+      return { error: "We cannot see the record yet. DNS changes can take a few minutes." };
+    }
+    if ((await hostnameStatus(id)) === "pending") {
+      return { error: "The record is right. The certificate is still on its way." };
+    }
+    await db()
+      .prepare("UPDATE projects SET domain_status = 'active' WHERE id = ? AND domain_id = ?")
+      .bind(project.id, id)
+      .run();
+  } catch (error) {
+    console.error(error);
+    return { error: "We could not reach Cloudflare. Try again in a moment." };
+  }
+  refresh(project);
+  return null;
+}
+
+export async function removeDomain(_: FormState, form: FormData): Promise<FormState> {
+  const project = await ownProject(form);
+  if (project.domain_id) {
+    try {
+      await deleteHostname(project.domain_id);
+    } catch (error) {
+      console.error(error);
+      return { error: "We could not reach Cloudflare. Try again in a moment." };
+    }
+  }
+  if (project.domain) await clearDomain(project.id, project.domain);
+  refresh(project);
+  return null;
+}
+
+async function clearDomain(projectId: string, domain: string) {
+  await db()
+    .prepare(
+      `UPDATE projects SET domain = NULL, domain_id = NULL, domain_status = NULL, domain_at = NULL
+       WHERE id = ? AND domain = ?`,
+    )
+    .bind(projectId, domain)
+    .run();
+}
