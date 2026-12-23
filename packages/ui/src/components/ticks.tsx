@@ -1,5 +1,7 @@
 import { type Day, HISTORY_DAYS, type Status } from "@repo/db";
 
+const DATE = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
+
 /** A day leans if anything went wrong, and falls once 5% of its checks failed. */
 export function dayStatus(day: Day | undefined): Status {
   if (!day) return "unknown";
@@ -27,7 +29,15 @@ export function Ticks({ days, today }: { days: Day[]; today: number }) {
     <div className="ticks" aria-hidden="true">
       {Array.from({ length: HISTORY_DAYS }, (_, index) => {
         const day = today - HISTORY_DAYS + 1 + index;
-        return <i key={day} className={dayStatus(byDay.get(day))} />;
+        const entry = byDay.get(day);
+        const share = entry && uptime([entry]);
+        return (
+          <i
+            key={day}
+            className={dayStatus(entry)}
+            data-tip={share ? `${DATE.format(day * 86_400_000)} · ${share}` : undefined}
+          />
+        );
       })}
     </div>
   );

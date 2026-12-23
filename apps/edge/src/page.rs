@@ -6,7 +6,12 @@ use crate::model::{Day, HISTORY_DAYS, Incident, Page, Service, Status};
 
 const TOKENS: &str = include_str!("../../../packages/ui/src/styles/tokens.css");
 const STYLES: &str = include_str!("page.css");
-const VANE: &str = "M16 2l6.5 12H18v5.4l5 3.3V30l-7-4.7L9 30v-7.3l5-3.3V14H9.5z";
+const VANE: &str =
+    "M16 1l6 11.5-4.6-1.55v9.55l4.1 3.25V31L16 26.75 10.5 31v-7.25l4.1-3.25v-9.55L10 12.5z";
+/// The mark on the dial's rim that the vane points at. It turns with the vane.
+const POINTER: &str = "M15.45-4.6h1.1v3.2h-1.1z";
+/// The three places the vane can come to rest.
+const STOPS: &str = "M16-4.4v2.8M28.45 3.55l1.98-1.98M33.6 16h2.8";
 const MONTHS: [&str; 12] = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
@@ -17,18 +22,18 @@ pub fn status_page(page: &Page, now: i64) -> String {
     let today = now.div_euclid(86_400);
     let mut body = String::with_capacity(32 * 1024);
 
-    let _ = write!(
-        body,
-        "<header><p class=name>{name}</p>{}<h1>{headline}</h1>",
-        vane(status, "hero")
-    );
+    let _ = write!(body, "<header><p class=name>{name}</p>");
     if let Some(at) = page.checked_at {
         let _ = write!(body, "<p class=soft>Last checked {}</p>", date_time(at));
     }
-    body.push_str("</header><main>");
+    let _ = write!(
+        body,
+        "</header><main><div class=hero>{}<h1>{headline}</h1></div>",
+        dial(status)
+    );
 
     if !page.services.is_empty() {
-        body.push_str("<section aria-label=Services>");
+        body.push_str("<section class=services aria-label=Services>");
         for service in &page.services {
             let days: Vec<&Day> = page
                 .days
@@ -47,8 +52,8 @@ pub fn status_page(page: &Page, now: i64) -> String {
 
 pub fn message_page(title: &str, text: &str) -> String {
     let body = format!(
-        "<header>{}<h1>{title}</h1><p class=soft>{text}</p></header>",
-        vane(Status::Unknown, "hero")
+        "<main class=message>{}<h1>{title}</h1><p class=soft>{text}</p></main>",
+        dial(Status::Unknown)
     );
     document(title, text, &body)
 }
@@ -61,8 +66,10 @@ fn document(title: &str, description: &str, body: &str) -> String {
          <title>{title}</title><meta name=description content=\"{description}\">\
          <link rel=icon href=/_vane/icon.svg type=image/svg+xml>\
          <link rel=preload href=/_vane/geist.woff2 as=font type=font/woff2 crossorigin>\
+         <link rel=preload href=/_vane/serif.woff2 as=font type=font/woff2 crossorigin>\
          <style>{TOKENS}{STYLES}</style></head><body>{body}\
-         <footer>Powered by <b>vane</b></footer></body></html>"
+         <footer>Powered by <svg viewBox=\"10 1 12 30\" aria-hidden=true><path d=\"{VANE}\"/></svg>\
+         <b>vane</b></footer></body></html>"
     )
 }
 
@@ -88,17 +95,18 @@ fn write_service(out: &mut String, service: &Service, days: &[&Day], today: i64)
     let status = service.current();
     let _ = write!(
         out,
-        "<article><div class=row><h2>{}</h2><p>{}{}</p></div><div class=ticks aria-hidden=true>",
+        "<article><div class=row><h2>{}</h2><p class={}>{}{}</p></div><div class=ticks aria-hidden=true>",
         escape(&service.name),
+        status.as_str(),
         status.label(),
-        vane(status, "small"),
+        vane(status),
     );
     for day in today - HISTORY_DAYS + 1..=today {
         match days.iter().find(|entry| entry.day == day) {
             Some(entry) => {
                 let _ = write!(
                     out,
-                    "<i class={} title=\"{}: {}\"></i>",
+                    "<i class={} data-tip=\"{} · {}\"></i>",
                     entry.status().as_str(),
                     date(day),
                     percent(entry.total() - entry.down, entry.total()),
@@ -116,7 +124,7 @@ fn write_service(out: &mut String, service: &Service, days: &[&Day], today: i64)
     };
     let _ = write!(
         out,
-        "</div><div class=\"row soft\"><span>{HISTORY_DAYS} days ago</span><span>{uptime}</span><span>Today</span></div></article>"
+        "</div><div class=axis><span>{HISTORY_DAYS} days ago</span><span>{uptime}</span><span>Today</span></div></article>"
     );
 }
 
@@ -143,7 +151,7 @@ fn write_incidents(out: &mut String, incidents: &[Incident], now: i64) {
         let _ = write!(
             out,
             "<li>{}<div><h3>{} {}</h3><p class=soft>{}</p></div><p class=soft>{length}</p></li>",
-            vane(incident.status, "small"),
+            vane(incident.status),
             escape(&incident.name),
             if incident.ended_at.is_some() {
                 verb
@@ -159,9 +167,19 @@ fn write_incidents(out: &mut String, incidents: &[Incident], now: i64) {
     out.push_str("</section>");
 }
 
-fn vane(status: Status, class: &str) -> String {
+fn vane(status: Status) -> String {
     format!(
-        "<svg class=\"vane {class}\" data-status={} viewBox=\"0 0 32 32\" fill=currentColor aria-hidden=true><path d=\"{VANE}\"/></svg>",
+        "<svg class=\"vane small\" data-status={} viewBox=\"0 0 32 32\" fill=currentColor aria-hidden=true><path d=\"{VANE}\"/></svg>",
+        status.as_str()
+    )
+}
+
+/// The vane on its dial, for the top of the page.
+fn dial(status: Status) -> String {
+    format!(
+        "<svg class=dial data-status={} viewBox=\"-6 -6 44 44\" aria-hidden=true>\
+         <circle class=face cx=16 cy=16 r=21.5 /><circle class=rose cx=16 cy=16 r=19 pathLength=72 />\
+         <path class=stops d=\"{STOPS}\"/><path class=needle d=\"{POINTER}{VANE}\"/></svg>",
         status.as_str()
     )
 }

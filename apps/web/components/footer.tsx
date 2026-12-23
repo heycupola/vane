@@ -2,10 +2,10 @@ import { CUPOLA_URL, REPO_URL } from "@/lib/site";
 
 export function Footer() {
   return (
-    <footer className="column mt-auto flex justify-between pt-20 pb-8 text-[0.8125rem] text-soft">
+    <footer className="spread mt-auto flex justify-between gap-4 pt-24 pb-8 text-[0.8125rem] text-soft">
       <p>
-        By{" "}
-        <a href={CUPOLA_URL} className="quiet">
+        Open source, by{" "}
+        <a href={CUPOLA_URL} className="quiet underline decoration-line underline-offset-4">
           Cupola
         </a>
       </p>

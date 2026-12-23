@@ -2,33 +2,33 @@
  * Vane's tokens and status marks. Plain CSS on purpose: the website imports this file and
  * the edge worker compiles it into every public status page.
  *
- * The palette is a weathered copper vane: verdigris when all is well, brass when it wavers,
- * raw copper when it falls.
+ * The palette is a weathered copper vane over chart paper: verdigris when all is well, brass
+ * when it wavers, raw copper when it falls.
  */
 :root {
   color-scheme: light dark;
-  --paper: #fbfcfb;
-  --raised: #ffffff;
-  --ink: #101614;
-  --soft: #5d6964;
-  --line: #e3e9e6;
-  --up: #23866a;
-  --degraded: #a87408;
-  --down: #c93f20;
-  --none: #d2dad6;
+  --paper: #f6f5f0;
+  --raised: #fdfdfb;
+  --ink: #16201c;
+  --soft: #616b65;
+  --line: #e1dfd6;
+  --up: #1b7b63;
+  --degraded: #946300;
+  --down: #c03d1e;
+  --none: #cdcfc6;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --paper: #0c100f;
-    --raised: #121816;
-    --ink: #edf2ef;
-    --soft: #909c97;
-    --line: #1f2825;
-    --up: #4fb898;
-    --degraded: #e0ad3c;
-    --down: #f2704f;
-    --none: #2d3834;
+    --raised: #131817;
+    --ink: #ecf0ec;
+    --soft: #8f9a94;
+    --line: #212927;
+    --up: #5ac4a4;
+    --degraded: #e2b04a;
+    --down: #f27a58;
+    --none: #303936;
   }
 }
 
@@ -49,12 +49,63 @@
   transform: rotate(90deg);
 }
 
+/* The vane on its dial, for the one place where a page states its status. */
+.dial {
+  --turn: 0deg;
+  color: var(--none);
+  flex: none;
+  overflow: visible;
+}
+.dial[data-status="up"] {
+  color: var(--up);
+}
+.dial[data-status="degraded"] {
+  --turn: 45deg;
+  color: var(--degraded);
+}
+.dial[data-status="down"] {
+  --turn: 90deg;
+  color: var(--down);
+}
+.dial .face {
+  fill: var(--raised);
+  stroke: var(--line);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+/* A mark every 15 degrees. A large dial has room for one every 5. */
+.dial .rose {
+  fill: none;
+  stroke: var(--none);
+  stroke-width: 1.3;
+  stroke-dasharray: 0.3 2.7;
+  stroke-dashoffset: 0.15;
+}
+.dial.large .rose {
+  stroke-dasharray: 0.14 0.86;
+  stroke-dashoffset: 0.07;
+}
+/* The three places it can come to rest. */
+.dial .stops {
+  fill: none;
+  stroke: var(--soft);
+  stroke-width: 0.6;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+.dial .needle {
+  fill: currentColor;
+  rotate: var(--turn);
+  transform-origin: 16px 16px;
+}
+
 /* One tick per day, saying the same thing in the same way. */
 .ticks {
   display: flex;
-  height: 1.75rem;
+  height: 2rem;
 }
 .ticks i {
+  position: relative;
   flex: 1;
   display: grid;
   place-items: center;
@@ -63,24 +114,77 @@
   content: "";
   width: var(--tick, 2px);
   height: 100%;
-  border-radius: 1px;
+  border-radius: 2px;
   background: var(--none);
 }
 .ticks i.up::before {
   background: var(--up);
 }
 .ticks i.degraded::before {
-  height: 62%;
+  height: 66%;
   background: var(--degraded);
-  transform: rotate(24deg);
+  transform: rotate(26deg);
 }
 .ticks i.down::before {
-  width: 84%;
+  /* Never thinner than it is tall, however little room a day gets. */
+  width: max(88%, 5px);
   height: 3px;
   background: var(--down);
+}
+/* What that day was, for anyone who points at it. */
+.ticks i[data-tip]:hover::before {
+  opacity: 0.55;
+}
+.ticks i[data-tip]:hover::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% + 0.5rem);
+  left: 50%;
+  translate: -50%;
+  padding: 0.25rem 0.55rem;
+  border-radius: 0.4rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.75rem;
+  font-style: normal;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.ticks i:nth-child(-n + 12)[data-tip]:hover::after {
+  left: 0;
+  translate: none;
+}
+.ticks i:nth-last-child(-n + 12)[data-tip]:hover::after {
+  left: auto;
+  right: 0;
+  translate: none;
 }
 @media (min-width: 40rem) {
   .ticks {
     --tick: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* It swings in on the wind, then holds. */
+  .dial .needle {
+    animation: settle 1.8s cubic-bezier(0.2, 0.6, 0.2, 1) backwards;
+  }
+}
+
+@keyframes settle {
+  0% {
+    rotate: calc(var(--turn) - 100deg);
+  }
+  40% {
+    rotate: calc(var(--turn) + 16deg);
+  }
+  65% {
+    rotate: calc(var(--turn) - 6deg);
+  }
+  85% {
+    rotate: calc(var(--turn) + 2deg);
   }
 }

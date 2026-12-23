@@ -7,16 +7,25 @@
 /* The same column as a status page. */
 @utility column {
   width: 100%;
-  max-width: 43rem;
+  max-width: 46rem;
   margin-inline: auto;
   padding-inline: 1.25rem;
 }
 
-@utility title {
-  font-size: clamp(2rem, 7vw, 3.25rem);
-  font-weight: 550;
-  letter-spacing: -0.045em;
-  line-height: 1.05;
+/* The landing page gets more room. */
+@utility spread {
+  width: 100%;
+  max-width: 68rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 2.5rem);
+}
+
+/* Headings are set in the serif. Everything else is Geist. */
+@utility display {
+  font-family: var(--font-serif), Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1.02;
   text-wrap: balance;
 }
 
@@ -25,35 +34,65 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  height: 2.5rem;
-  padding-inline: 1rem;
-  border-radius: 0.4rem;
+  height: 2.625rem;
+  padding-inline: 1.125rem;
+  border-radius: 99px;
   background: var(--ink);
   color: var(--paper);
   font-weight: 500;
   white-space: nowrap;
-  transition: opacity 120ms;
+  transition:
+    background-color 120ms,
+    box-shadow 120ms,
+    opacity 120ms;
 
   &:hover {
-    opacity: 0.85;
+    background: color-mix(in oklab, var(--ink) 84%, var(--paper));
   }
   &:disabled {
     opacity: 0.5;
   }
+
+  &.plain {
+    background: transparent;
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--line);
+
+    &:hover {
+      box-shadow: inset 0 0 0 1px var(--soft);
+    }
+  }
 }
 
 @utility field {
-  height: 2.5rem;
+  height: 2.625rem;
   width: 100%;
   min-width: 0;
-  padding-inline: 0.75rem;
+  padding-inline: 1rem;
   border: 1px solid var(--line);
-  border-radius: 0.4rem;
+  border-radius: 99px;
   background: var(--raised);
+  transition:
+    border-color 120ms,
+    box-shadow 120ms;
 
   &::placeholder {
     color: var(--soft);
   }
+  &:hover {
+    border-color: var(--none);
+  }
+  &:focus-visible {
+    outline: none;
+    border-color: var(--ink);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ink) 12%, transparent);
+  }
+}
+
+@utility card {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--raised);
 }
 
 @utility quiet {
@@ -65,11 +104,95 @@
   }
 }
 
+/*
+ * The landing page's demo. Three radio buttons turn the vane and the page under it, in CSS
+ * alone: anything marked `data-when` shows only in that state, and a dial marked `follow`
+ * points at it.
+ */
+[data-when]:not([data-when="up"]) {
+  display: none;
+}
+.stage:has([value="degraded"]:checked) {
+  & [data-when="up"] {
+    display: none;
+  }
+  & [data-when="degraded"] {
+    display: revert;
+  }
+  & .follow {
+    --turn: 45deg;
+    color: var(--degraded);
+  }
+}
+.stage:has([value="down"]:checked) {
+  & [data-when="up"] {
+    display: none;
+  }
+  & [data-when="down"] {
+    display: revert;
+  }
+  & .follow {
+    --turn: 90deg;
+    color: var(--down);
+  }
+}
+
+.switch {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: 3px;
+  border-radius: 99px;
+  background: color-mix(in oklab, var(--ink) 6%, transparent);
+
+  & label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    height: 2.125rem;
+    padding-inline: 0.95rem;
+    border-radius: 99px;
+    color: var(--soft);
+    font-size: 0.875rem;
+    font-weight: 500;
+    transition: color 120ms;
+  }
+  & label:hover {
+    color: var(--ink);
+  }
+  & label:has(:checked) {
+    background: var(--raised);
+    color: var(--ink);
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 1px 2px rgb(0 0 0 / 6%);
+  }
+  & label:has(:focus-visible) {
+    outline: 2px solid var(--up);
+    outline-offset: 2px;
+  }
+  & input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .stage .needle {
+    transition:
+      rotate 900ms cubic-bezier(0.3, 1.5, 0.4, 1),
+      fill 300ms;
+  }
+
   /* A gust passes over the ticks once, then they settle. */
   [data-gust] .ticks i {
     animation: gust 900ms cubic-bezier(0.3, 0.1, 0.3, 1) both;
-    animation-delay: calc(300ms + sibling-index() * 11ms);
+    animation-delay: calc(500ms + sibling-index() * 11ms);
   }
 }
 

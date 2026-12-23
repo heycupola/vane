@@ -1,51 +1,77 @@
-import type { Status } from "@repo/db";
-import { Logo, Vane } from "@repo/ui/components/vane";
+import { Logo } from "@repo/ui/components/vane";
 import Link from "next/link";
-import { Demo } from "@/components/demo";
+import { Demo, Switch } from "@/components/demo";
 import { Footer } from "@/components/footer";
 import { REPO_URL } from "@/lib/site";
 
-const DIRECTIONS: { status: Status; name: string; text: string }[] = [
-  { status: "up", name: "Up", text: "The service answers. We ask once a minute." },
-  { status: "degraded", name: "Degraded", text: "Some checks failed, or you flagged a problem." },
-  { status: "down", name: "Down", text: "Two tries in a row went unanswered." },
+const FEATURES = [
+  {
+    name: "Checked every minute",
+    text: "Every URL is checked once a minute. Two failed tries in a row mark it down.",
+  },
+  {
+    name: "Set by hand",
+    text: "Set any service to operational, degraded or down, and clear it when you are done.",
+  },
+  {
+    name: "Your own domain",
+    text: "Every project gets a subdomain and can have one custom domain, with its certificate.",
+  },
+  {
+    name: "90 days of history",
+    text: "Uptime and incidents come from the checks. There is nothing to write up.",
+  },
 ];
 
 export default function Home() {
   return (
     <>
-      <header className="column flex items-center justify-between py-6">
+      <header className="spread flex items-center justify-between py-5">
         <Logo className="text-lg" />
-        <Link href="/login" className="quiet">
-          Sign in
-        </Link>
+        <nav className="flex items-center gap-6">
+          <a href={REPO_URL} className="quiet">
+            GitHub
+          </a>
+          <Link href="/login" className="button plain h-9 px-4">
+            Sign in
+          </Link>
+        </nav>
       </header>
 
-      <main className="column">
-        <div className="pt-[clamp(3.5rem,11vw,7rem)] pb-[clamp(3rem,8vw,4.5rem)]">
-          <h1 className="title">Status pages, and nothing else.</h1>
-          <p className="mt-5 max-w-[34rem] text-[1.0625rem] leading-relaxed text-pretty text-soft">
-            Add your services, connect your domain, and share one page that shows what is up. Vane
-            keeps the last 90 days.
-          </p>
-          <div className="mt-8 flex items-center gap-6">
-            <Link href="/login" className="button">
-              Create a status page
-            </Link>
-            <a href={REPO_URL} className="quiet">
-              View source
-            </a>
+      <main className="spread">
+        <div className="stage">
+          <div className="grid items-center gap-x-16 gap-y-14 pt-[clamp(2.5rem,7vw,5rem)] pb-[clamp(3.5rem,7vw,5.5rem)] lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
+            <div>
+              <h1 className="display text-[clamp(3.25rem,7.6vw,6rem)]">
+                Status pages, and <em>nothing else.</em>
+              </h1>
+              <p className="mt-6 max-w-[31rem] text-lg leading-relaxed text-pretty text-soft">
+                Add your services, connect your domain, and share one page that shows what is up.
+                Vane keeps the last 90 days.
+              </p>
+              <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
+                <Link href="/login" className="button">
+                  Create a status page
+                </Link>
+                <a href={REPO_URL} className="quiet">
+                  View source
+                </a>
+              </div>
+            </div>
+            <Switch />
           </div>
+
+          <Demo />
         </div>
 
-        <Demo />
-
-        <section aria-label="What the arrow means" className="mt-16 grid gap-8 sm:grid-cols-3">
-          {DIRECTIONS.map(({ status, name, text }) => (
-            <div key={status}>
-              <Vane status={status} className="size-6" />
-              <h2 className="mt-4 font-medium">{name}</h2>
-              <p className="mt-1 text-pretty text-soft">{text}</p>
+        <section
+          aria-label="What you get"
+          className="grid gap-x-8 gap-y-10 pt-[clamp(4rem,9vw,7rem)] sm:grid-cols-2 lg:grid-cols-4"
+        >
+          {FEATURES.map(({ name, text }) => (
+            <div key={name} className="border-t border-line pt-5">
+              <h2 className="font-medium">{name}</h2>
+              <p className="mt-1.5 text-pretty text-soft">{text}</p>
             </div>
           ))}
         </section>

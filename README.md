@@ -20,7 +20,7 @@ apps/
 
 packages/
   db/      D1 schema, migrations and shared types
-  ui/      Colours, font, logo and status marks, used by both apps
+  ui/      Colours, fonts, logo and status marks, used by both apps
   typescript-config/
 ```
 
@@ -58,4 +58,4 @@ See [DEPLOY.md](DEPLOY.md).
 
 ## License
 
-[MIT](LICENSE), by [Cupola](https://github.com/heycupola). Geist is licensed under the [SIL Open Font License](packages/ui/src/assets/geist-LICENSE.txt).
+[MIT](LICENSE), by [Cupola](https://github.com/heycupola). [Geist](packages/ui/src/assets/geist-LICENSE.txt) and [Instrument Serif](packages/ui/src/assets/instrument-serif-LICENSE.txt) are licensed under the SIL Open Font License.

@@ -1,5 +1,6 @@
 @import "tailwindcss";
-@import "./tokens.css";
+/* In a layer, so a page can restyle a mark with a utility. */
+@import "./tokens.css" layer(components);
 
 @source "../components";
 
@@ -13,6 +14,7 @@
   --color-up: var(--up);
   --color-degraded: var(--degraded);
   --color-down: var(--down);
+  --color-none: var(--none);
 }
 
 @layer base {

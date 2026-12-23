@@ -4,13 +4,18 @@
   font-weight: 400 600;
   font-display: swap;
 }
+@font-face {
+  font-family: "Instrument Serif";
+  src: url(/_vane/serif.woff2) format("woff2");
+  font-display: swap;
+}
 * {
   margin: 0;
   box-sizing: border-box;
 }
 body {
   min-height: 100dvh;
-  max-width: 43rem;
+  max-width: 46rem;
   margin: auto;
   padding: 0 1.25rem;
   display: flex;
@@ -22,14 +27,23 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 header {
-  padding: clamp(3rem, 10vw, 5.5rem) 0 clamp(2.5rem, 7vw, 4rem);
+  padding: 1.5rem 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1.5rem;
+}
+h1,
+.incidents > h2 {
+  font-family: "Instrument Serif", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
 }
 h1 {
-  font-size: clamp(1.75rem, 6vw, 2.5rem);
-  font-weight: 550;
-  letter-spacing: -0.04em;
-  line-height: 1.1;
-  margin-bottom: 0.75rem;
+  font-size: clamp(2rem, 7.2vw, 3.25rem);
+  line-height: 1.02;
 }
 h2,
 h3 {
@@ -39,44 +53,73 @@ h3 {
 }
 .name {
   font-weight: 500;
-  margin-bottom: clamp(2.5rem, 8vw, 4.5rem);
+  overflow-wrap: anywhere;
 }
 .soft {
   color: var(--soft);
   font-size: 0.8125rem;
 }
 .hero {
-  display: block;
-  width: 2.75rem;
-  margin-bottom: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 4vw, 1.75rem);
+  padding: clamp(1.75rem, 7vw, 4rem) 0 clamp(2.25rem, 7vw, 3.5rem);
+}
+.hero .dial {
+  width: clamp(4rem, 16vw, 5.5rem);
 }
 .small {
   width: 1rem;
 }
-.row {
+.services,
+ul {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--raised);
+}
+article {
+  padding: 1.125rem 1.25rem 1rem;
+}
+article + article,
+li + li {
+  border-top: 1px solid var(--line);
+}
+.row,
+.axis {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
+}
+.row {
+  align-items: center;
 }
 .row p {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  color: var(--soft);
   white-space: nowrap;
 }
-article {
-  padding: 1.5rem 0;
-  border-top: 1px solid var(--line);
+.row .degraded {
+  color: var(--degraded);
+}
+.row .down {
+  color: var(--down);
 }
 article .ticks {
   margin: 0.875rem 0 0.5rem;
 }
+.axis {
+  color: var(--soft);
+  font-size: 0.75rem;
+}
 .incidents {
-  padding: 2.5rem 0 0;
-  border-top: 1px solid var(--line);
+  padding-top: 3rem;
 }
 .incidents > h2 {
-  margin-bottom: 0.75rem;
+  font-size: 1.75rem;
+  line-height: 1.1;
+  margin-bottom: 0.875rem;
 }
 ul {
   list-style: none;
@@ -86,21 +129,43 @@ li {
   display: grid;
   grid-template-columns: 1rem 1fr auto;
   gap: 0.875rem;
-  padding: 0.875rem 0;
+  padding: 0.875rem 1.25rem;
   align-items: baseline;
-}
-li + li {
-  border-top: 1px solid var(--line);
 }
 li .vane {
   align-self: start;
   margin-top: 0.2rem;
 }
+/* A page with nothing to show but a sentence. */
+.message {
+  margin: auto;
+  padding: 3rem 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.875rem;
+  text-align: center;
+}
+.message .dial {
+  --turn: 205deg;
+  width: 6rem;
+  margin-bottom: 1rem;
+  color: var(--soft);
+}
+.message + footer {
+  justify-content: center;
+}
 footer {
   margin-top: auto;
   padding: 4rem 0 2rem;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
   color: var(--soft);
   font-size: 0.8125rem;
+}
+footer svg {
+  height: 1.1em;
+  fill: var(--up);
 }
 footer b {
   color: var(--ink);

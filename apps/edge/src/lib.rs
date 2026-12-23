@@ -13,6 +13,7 @@ use worker::{
 };
 
 const FONT: &[u8] = include_bytes!("../../../packages/ui/src/assets/geist.woff2");
+const SERIF: &[u8] = include_bytes!("../../../packages/ui/src/assets/instrument-serif.woff2");
 const ICON: &str = include_str!("../../../packages/ui/src/assets/vane.svg");
 
 /// A cached page younger than this is served as is.
@@ -34,6 +35,7 @@ async fn fetch(req: Request, env: Env, ctx: Context) -> Result<Response> {
     }
     match req.path().as_str() {
         "/_vane/geist.woff2" => return asset(Response::from_bytes(FONT.to_vec())?, "font/woff2"),
+        "/_vane/serif.woff2" => return asset(Response::from_bytes(SERIF.to_vec())?, "font/woff2"),
         "/_vane/icon.svg" | "/favicon.ico" => return asset(Response::ok(ICON)?, "image/svg+xml"),
         "/" => {}
         _ => {
