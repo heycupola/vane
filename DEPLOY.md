@@ -86,15 +86,15 @@ bunx wrangler secret put CLOUDFLARE_API_TOKEN --env production
 
 Skip this to run Vane for free, with every account live. With billing on, anyone can set up their pages, but they are public and checked only once the account has paid. What it costs and includes is in `apps/web/lib/plan.ts`.
 
-Payments go through [Autumn](https://useautumn.com), which runs on your Stripe account. Give Vane an Autumn organization of its own: `atmn push` makes the organization match `autumn.config.ts`, and that may remove another product's plans.
+Payments go through [Autumn](https://useautumn.com), which runs on your Stripe account. Push with `--safe`, which only adds what is missing. A plain `atmn push` makes the organization match `autumn.config.ts`, and that may remove the plans of another product in it.
 
 1. Set the webhook addresses in `apps/web/autumn.config.ts` to your own, then create the plan and the webhooks. Without `--yes`, `push` only shows what it would change:
 
 ```sh
 cd apps/web
 bunx atmn login
-bunx atmn push          # the sandbox, where no money moves
-bunx atmn push --yes
+bunx atmn push --safe          # the sandbox, where no money moves
+bunx atmn push --safe --yes
 ```
 
 2. Set the secrets. `atmn` writes the signing secret of a new webhook to your env file. Use `--env dev` for the dev copy, with a key that starts with `am_sk_test_`:
@@ -106,7 +106,7 @@ bunx wrangler secret put AUTUMN_WEBHOOK_SECRET --env dev
 
 3. Set `BILLING` to `"true"` in the `vars` of that copy in `apps/web/wrangler.jsonc`, and deploy. Pay with Stripe's test card, `4242 4242 4242 4242`.
 
-To charge for real, connect Stripe under **Deploy to Production** in Autumn, run the same `push` with `--prod`, and repeat steps 2 and 3 for `production` with a key that starts with `am_sk_live_`. Accounts that already have projects stay live for 7 days from their next visit to the dashboard. To give someone the plan for free, attach it to them in Autumn.
+To charge for real, connect Stripe under **Deploy to Production** in Autumn, run the same `push` with `--prod` added, and repeat steps 2 and 3 for `production` with a key that starts with `am_sk_live_`. Accounts that already have projects stay live for 7 days from their next visit to the dashboard. To give someone the plan for free, attach it to them in Autumn.
 
 ## 6. Deploy
 

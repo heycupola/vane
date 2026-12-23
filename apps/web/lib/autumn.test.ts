@@ -22,7 +22,7 @@ function autumn(...replies: { status?: number; body: unknown }[]) {
 }
 
 const customer = (...subscriptions: object[]) => ({ body: { id: "u1", subscriptions } });
-const plan = { plan_id: "hosted", status: "active", past_due: false };
+const plan = { plan_id: "vane_hosted", status: "active", past_due: false };
 const buyer = { id: "u1", name: "Ada", email: "ada@acme.com" };
 
 test("has paid only with our plan, active and with nothing overdue", async () => {
@@ -49,7 +49,7 @@ test("sends someone new to checkout", async () => {
     path: "/v1/billing.attach",
     body: {
       customer_id: "u1",
-      plan_id: "hosted",
+      plan_id: "vane_hosted",
       success_url: "https://vane.dev/api/autumn/return",
       redirect_mode: "always",
     },

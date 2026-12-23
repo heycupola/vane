@@ -1,6 +1,7 @@
 import { atmn, plan, webhook } from "atmn";
 import { PLAN } from "./lib/plan";
 
+/** Our organization also holds the plans of another product, so push this with `--safe`. */
 export default atmn({
   plans: [
     plan({
@@ -8,6 +9,7 @@ export default atmn({
       versionSlug: "v1",
       active: true,
       name: "Vane, hosted",
+      group: "vane",
       price: { amount: PLAN.price, interval: "year" },
     }),
   ],

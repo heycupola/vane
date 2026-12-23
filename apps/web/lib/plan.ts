@@ -3,7 +3,7 @@
  * changing it here, push it there too. See DEPLOY.md.
  */
 export const PLAN = {
-  id: "hosted",
+  id: "vane_hosted",
   /** US dollars a year. */
   price: 19,
   services: 20,

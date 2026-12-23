@@ -46,7 +46,7 @@ beforeEach(() => {
   globalThis.fetch = (async () => Response.json({ subscriptions })) as unknown as typeof fetch;
 });
 
-const paid = [{ plan_id: "hosted", status: "active", past_due: false }];
+const paid = [{ plan_id: "vane_hosted", status: "active", past_due: false }];
 const days = ({ liveUntil }: { liveUntil: number }) =>
   Math.round((liveUntil - Date.now() / 1000) / 86_400);
 
