@@ -1,109 +1,40 @@
+/* What a status page needs besides tokens.css and status.css: the fonts and a bare sheet. */
 @font-face {
-  font-family: Geist;
-  src: url(/_vane/geist.woff2) format("woff2");
-  font-weight: 400 600;
+  font-family: "Host Grotesk";
+  src: url(/_vane/host-grotesk.woff2) format("woff2");
+  font-weight: 300 600;
   font-display: swap;
+}
+@font-face {
+  font-family: "Azeret Mono";
+  src: url(/_vane/azeret-mono.woff2) format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+:root {
+  --sans: "Host Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Azeret Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 * {
   margin: 0;
-  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 body {
-  min-height: 100dvh;
-  max-width: 43rem;
-  margin: auto;
-  padding: 0 1.25rem;
-  display: flex;
-  flex-direction: column;
-  background: var(--paper);
+  background: var(--ground);
   color: var(--ink);
-  font: 400 0.9375rem/1.5 Geist, system-ui, sans-serif;
-  font-variant-numeric: tabular-nums;
+  font: 400 1rem/1.5 var(--sans);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
-header {
-  padding: clamp(3rem, 10vw, 5.5rem) 0 clamp(2.5rem, 7vw, 4rem);
-}
-h1 {
-  font-size: clamp(1.75rem, 6vw, 2.5rem);
-  font-weight: 550;
-  letter-spacing: -0.04em;
-  line-height: 1.1;
-  margin-bottom: 0.75rem;
-}
-h2,
-h3 {
-  font-size: inherit;
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-.name {
-  font-weight: 500;
-  margin-bottom: clamp(2.5rem, 8vw, 4.5rem);
-}
-.soft {
-  color: var(--soft);
-  font-size: 0.8125rem;
-}
-.hero {
-  display: block;
-  width: 2.75rem;
-  margin-bottom: 1.25rem;
-}
-.small {
-  width: 1rem;
-}
-.row {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-}
-.row p {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  white-space: nowrap;
-}
-article {
-  padding: 1.5rem 0;
-  border-top: 1px solid var(--line);
-}
-article .ticks {
-  margin: 0.875rem 0 0.5rem;
-}
-.incidents {
-  padding: 2.5rem 0 0;
-  border-top: 1px solid var(--line);
-}
-.incidents > h2 {
-  margin-bottom: 0.75rem;
-}
-ul {
-  list-style: none;
-  padding: 0;
-}
-li {
-  display: grid;
-  grid-template-columns: 1rem 1fr auto;
-  gap: 0.875rem;
-  padding: 0.875rem 0;
-  align-items: baseline;
-}
-li + li {
-  border-top: 1px solid var(--line);
-}
-li .vane {
-  align-self: start;
-  margin-top: 0.2rem;
-}
-footer {
-  margin-top: auto;
-  padding: 4rem 0 2rem;
-  color: var(--soft);
-  font-size: 0.8125rem;
-}
-footer b {
-  color: var(--ink);
-  font-weight: 600;
-  letter-spacing: -0.03em;
+::selection {
+  background: var(--up);
+  color: #fff;
 }

@@ -1,16 +1,15 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import type { Day, Project, Service } from "@repo/db";
+import type { Day, Override, Project, Service } from "@repo/db";
 import { Ticks, uptime } from "@repo/ui/components/ticks";
-import { Vane } from "@repo/ui/components/vane";
+import { Mark } from "@repo/ui/components/vane";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Band } from "@/components/band";
 import { ActionForm, SubmitButton } from "@/components/form";
-import { StatusSelect } from "@/components/status-select";
 import { requireUser } from "@/lib/auth";
 import { getProject, today } from "@/lib/db";
 import { domainTarget } from "@/lib/domains";
-import { currentStatus, LABELS } from "@/lib/status";
+import { currentStatus, LABELS, overallStatus } from "@/lib/status";
 import {
   addService,
   checkDomain,
@@ -18,6 +17,7 @@ import {
   deleteProject,
   deleteService,
   removeDomain,
+  setOverride,
   updateService,
 } from "../actions";
 
@@ -39,62 +39,64 @@ export default async function ProjectPage({ params }: Props) {
       ? project.domain
       : `${project.slug}.${root}`;
   const scheme = root.startsWith("localhost") ? "http" : "https";
+  const status = overallStatus(services);
 
   return (
     <>
-      <Link href="/dashboard" className="quiet text-[0.8125rem]">
-        Projects
-      </Link>
-      <h1 className="mt-1 text-3xl font-[550] tracking-[-0.04em] wrap-anywhere">{project.name}</h1>
-      <p className="mt-2 text-soft">
+      <Band status={status}>
+        <h1 className="display min-w-0 text-[2.75rem] wrap-anywhere">{project.name}</h1>
         <a
           href={`${scheme}://${address}`}
           target="_blank"
           rel="noreferrer"
-          className="text-ink underline decoration-line underline-offset-4 hover:decoration-ink"
+          className="data link flex min-w-0 items-center gap-2.5 pb-1.5 font-normal"
         >
-          {address}
+          <Mark status={status} label={LABELS[status]} className="text-[1.125rem]" />
+          <span className="truncate">{address}</span>
         </a>
-        . Changes show up there within a minute.
-      </p>
+      </Band>
 
-      <section className="mt-12">
-        <h2 className="mb-4 font-medium">Services</h2>
-        {services.map((service) => (
-          <ServiceRow
-            key={service.id}
-            project={project}
-            service={service}
-            days={days.get(service.id) ?? []}
-          />
-        ))}
-        <div className="border-t border-line pt-6">
-          <ActionForm
-            action={addService}
-            hidden={{ project: project.id }}
-            className="grid gap-2 sm:grid-cols-[2fr_3fr_auto]"
-          >
+      <main className="sp-wrap pt-10 pb-16">
+        <section className="services" aria-label="Services">
+          <div className="head label" aria-hidden="true">
+            <span>Services</span>
+            <span className="flex justify-between max-[72rem]:hidden">
+              <span>90 days ago</span>
+              <span>Today</span>
+            </span>
+            <span className="text-right max-[72rem]:hidden">Uptime</span>
+            <span className="max-[72rem]:hidden">Status</span>
+            <span className="max-[72rem]:hidden">Set by hand</span>
+          </div>
+          {services.map((service) => (
+            <ServiceRow
+              key={service.id}
+              project={project}
+              service={service}
+              days={days.get(service.id) ?? []}
+            />
+          ))}
+          <ActionForm action={addService} hidden={{ project: project.id }} className="row">
             <ServiceFields />
-            <SubmitButton className="button">Add service</SubmitButton>
+            <SubmitButton className="button col-span-2 col-start-4 justify-self-end max-[72rem]:col-span-1 max-[72rem]:col-start-auto">
+              Add service
+            </SubmitButton>
           </ActionForm>
-          <p className="mt-3 text-[0.8125rem] text-soft">
-            Leave the URL empty for a service you only want to set by hand.
-          </p>
-        </div>
-      </section>
+        </section>
 
-      <Domain project={project} />
+        <Domain project={project} />
 
-      <section className="mt-16 border-t border-line pt-6">
-        <ActionForm action={deleteProject} hidden={{ project: project.id }}>
-          <SubmitButton
-            className="text-down underline-offset-4 hover:underline"
-            confirm={`Delete ${project.name} and its status page? Its history cannot be restored.`}
-          >
-            Delete project
-          </SubmitButton>
-        </ActionForm>
-      </section>
+        <section className="pt-16">
+          <ActionForm action={deleteProject} hidden={{ project: project.id }}>
+            <SubmitButton
+              className="quiet text-[0.9375rem] hover:text-down"
+              confirm={`Delete ${project.name} and its status page? Its history cannot be restored.`}
+            >
+              Delete project
+            </SubmitButton>
+          </ActionForm>
+        </section>
+      </main>
     </>
   );
 }
@@ -118,13 +120,20 @@ function ServiceFields({ service }: { service?: Service }) {
         maxLength={2048}
         defaultValue={service?.url ?? undefined}
         placeholder="https://acme.com/health"
-        aria-label="URL to check"
+        aria-label="URL to check. Leave it empty for a service you only set by hand."
         autoComplete="off"
-        className="field"
+        className="field font-mono text-[0.75rem]"
       />
     </>
   );
 }
+
+const BY_HAND: { value: Override | ""; label: string }[] = [
+  { value: "", label: "Follow the checks" },
+  { value: "up", label: "Set to operational" },
+  { value: "degraded", label: "Set to degraded" },
+  { value: "down", label: "Set to down" },
+];
 
 function ServiceRow({
   project,
@@ -136,41 +145,64 @@ function ServiceRow({
   days: Day[];
 }) {
   const ids = { project: project.id, service: service.id };
+  const status = currentStatus(service);
+  const share = uptime(days);
   return (
-    <article className="border-t border-line py-5">
-      <div className="mb-3 flex items-center justify-between gap-4">
-        <h3 className="min-w-0 truncate font-medium">{service.name}</h3>
-        <div className="flex items-center gap-2">
-          <StatusSelect
-            {...ids}
-            name={service.name}
-            value={service.override}
-            automatic={service.override ? "Automatic" : LABELS[service.status]}
-          />
-          <Vane status={currentStatus(service)} />
-        </div>
+    <article>
+      <div className="row">
+        <h2 className="sp-n">{service.name}</h2>
+        <Ticks days={days} today={today()} />
+        <p className="sp-uptime data">
+          {share}
+          {share && <span className="sp-unit"> uptime</span>}
+        </p>
+        <p className="sp-state" data-status={status}>
+          <Mark />
+          {LABELS[status]}
+        </p>
+        {/* One press and it is public, so each choice is a button, never a menu to arrow through. */}
+        <form
+          action={setOverride}
+          role="group"
+          aria-label={`Status of ${service.name}`}
+          className="by-hand"
+        >
+          <input type="hidden" name="project" value={ids.project} />
+          <input type="hidden" name="service" value={ids.service} />
+          {BY_HAND.map(({ value, label }) => (
+            <SubmitButton
+              key={value}
+              name="override"
+              value={value}
+              title={label}
+              aria-label={label}
+              aria-pressed={(service.override ?? "") === value}
+            >
+              {value ? <Mark status={value} /> : "Auto"}
+            </SubmitButton>
+          ))}
+        </form>
       </div>
-      <Ticks days={days} today={today()} />
-      <details className="mt-2 text-[0.8125rem]">
-        <summary className="flex justify-between gap-4 text-soft">
-          <span className="min-w-0 truncate">{service.url ?? "Set by hand"}</span>
-          <span className="flex gap-4 whitespace-nowrap">
-            <span>{uptime(days) ?? "No history yet"}</span>
-            <span className="quiet">Edit</span>
+      <details className="group">
+        <summary className="data flex w-fit max-w-full list-none gap-4 text-soft [&::-webkit-details-marker]:hidden">
+          <span className="truncate">{service.url ?? "Set by hand"}</span>
+          <span className="quiet underline decoration-none underline-offset-4">
+            <span className="group-open:hidden">Edit</span>
+            <span className="hidden group-open:inline">Close</span>
           </span>
         </summary>
-        <div className="grid gap-3 pt-4 pb-1">
+        <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-2 pt-4 pb-1 max-sm:grid">
           <ActionForm
             action={updateService}
             hidden={ids}
-            className="grid gap-2 text-[0.9375rem] sm:grid-cols-[2fr_3fr_auto]"
+            className="grid gap-2 sm:grid-cols-[13.5rem_minmax(12rem,24rem)_auto]"
           >
             <ServiceFields service={service} />
             <SubmitButton className="button">Save</SubmitButton>
           </ActionForm>
           <ActionForm action={deleteService} hidden={ids}>
             <SubmitButton
-              className="text-down underline-offset-4 hover:underline"
+              className="quiet h-10 text-[0.9375rem] hover:text-down"
               confirm={`Delete ${service.name} and its history?`}
             >
               Delete service
@@ -186,17 +218,20 @@ function Domain({ project }: { project: Project }) {
   const hidden = { project: project.id };
   const remove = (
     <ActionForm action={removeDomain} hidden={hidden}>
-      <SubmitButton className="quiet" confirm={`Disconnect ${project.domain}?`}>
+      <SubmitButton
+        className="quiet h-10 text-[0.9375rem]"
+        confirm={`Disconnect ${project.domain}?`}
+      >
         Remove
       </SubmitButton>
     </ActionForm>
   );
 
   return (
-    <section className="mt-16">
-      <h2 className="mb-4 font-medium">Custom domain</h2>
+    <section className="domain pt-14">
+      <h2 className="head label">Custom domain</h2>
       {!project.domain && (
-        <ActionForm action={connectDomain} hidden={hidden} className="flex gap-2">
+        <ActionForm action={connectDomain} hidden={hidden} className="row">
           <input
             name="domain"
             required
@@ -204,40 +239,55 @@ function Domain({ project }: { project: Project }) {
             placeholder="status.acme.com"
             aria-label="Domain"
             autoComplete="off"
-            className="field"
+            className="field font-mono text-[0.75rem]"
           />
-          <SubmitButton className="button">Connect</SubmitButton>
+          <SubmitButton className="button ghost justify-self-end">Connect</SubmitButton>
         </ActionForm>
       )}
       {project.domain && project.domain_status === "active" && (
-        <div className="flex items-center justify-between gap-4 border-y border-line py-4">
-          <p className="flex min-w-0 items-center gap-3">
-            <Vane status="up" label="Connected" />
-            <span className="truncate">{project.domain}</span>
-          </p>
-          {remove}
+        <div className="row">
+          <p className="data truncate">{project.domain}</p>
+          <div className="flex items-center gap-8">
+            <p className="sp-state" data-status="up">
+              <Mark />
+              Connected
+            </p>
+            {remove}
+          </div>
         </div>
       )}
       {project.domain && project.domain_status === "pending" && (
         <>
-          <p className="text-soft">
-            Add this record where you manage DNS for {project.domain}, then check it here. If you
-            use Cloudflare, set it to DNS only.
-          </p>
-          <dl className="my-5 grid grid-cols-[auto_1fr] gap-x-8 gap-y-2 border-y border-line py-4 wrap-anywhere">
-            <dt className="text-soft">Type</dt>
-            <dd>CNAME</dd>
-            <dt className="text-soft">Name</dt>
-            <dd>{project.domain}</dd>
-            <dt className="text-soft">Target</dt>
-            <dd>{domainTarget(project)}</dd>
-          </dl>
-          <div className="flex items-start gap-6">
-            <ActionForm action={checkDomain} hidden={hidden}>
-              <SubmitButton className="button">Check domain</SubmitButton>
-            </ActionForm>
-            <div className="pt-2">{remove}</div>
+          <div className="row">
+            <dl className="record">
+              <div>
+                <dt className="label">Type</dt>
+                <dd className="data">CNAME</dd>
+              </div>
+              <div>
+                <dt className="label">Name</dt>
+                <dd className="data">{project.domain}</dd>
+              </div>
+              <div>
+                <dt className="label">Target</dt>
+                <dd className="data">{domainTarget(project)}</dd>
+              </div>
+            </dl>
+            <div className="flex flex-wrap items-start gap-x-8 gap-y-3">
+              <p className="sp-state h-10" data-status="unknown">
+                <Mark />
+                Not connected yet
+              </p>
+              {remove}
+              <ActionForm action={checkDomain} hidden={hidden}>
+                <SubmitButton className="button ghost">Check domain</SubmitButton>
+              </ActionForm>
+            </div>
           </div>
+          <p className="pt-4 text-[0.9375rem] text-pretty text-soft">
+            Add this record where you manage DNS for {project.domain}, then check it. On Cloudflare,
+            set it to DNS only.
+          </p>
         </>
       )}
     </section>

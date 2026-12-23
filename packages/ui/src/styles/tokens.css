@@ -1,86 +1,481 @@
 /*
- * Vane's tokens and status marks. Plain CSS on purpose: the website imports this file and
- * the edge worker compiles it into every public status page.
+ * Vane: tokens and marks. The website imports this file and apps/edge compiles it into every
+ * status page, so a change here changes both.
  *
- * The palette is a weathered copper vane: verdigris when all is well, brass when it wavers,
- * raw copper when it falls.
+ * A status page is a weather report for a system. A clear sky is up, haze is degraded, a
+ * storm is down, and an overcast sky has nothing to report yet. The vane says the same thing
+ * by where it points: upright, leaning, flat.
  */
+
 :root {
   color-scheme: light dark;
-  --paper: #fbfcfb;
+
+  /* The ground under the sky: a cool white by day, a deep night after dark. */
+  --ground: #f3f5f8;
   --raised: #ffffff;
-  --ink: #101614;
-  --soft: #5d6964;
-  --line: #e3e9e6;
-  --up: #23866a;
-  --degraded: #a87408;
-  --down: #c93f20;
-  --none: #d2dad6;
+  --ink: #0a1120;
+  --soft: #566072;
+  --line: #d5dae2;
+
+  /* Status, coloured by its weather. */
+  --up: #1a5bcc;
+  --degraded: #b87400;
+  --down: #d02f18;
+  --none: #808b9d;
+
+  /*
+   * The four skies, top to horizon. The cloud over each one is a picture in ../assets, drawn
+   * over the same gradient, so a sky is already there before its picture arrives.
+   */
+  --clear:
+    radial-gradient(110% 90% at 0% 0%, rgb(4 26 92 / 0.5), transparent 62%),
+    radial-gradient(80% 70% at 100% 100%, rgb(120 180 250 / 0.3), transparent 65%),
+    linear-gradient(180deg, #093c8e 0%, #0f4fa8 24%, #1962c0 48%, #2977d5 72%, #3f8ce4 100%);
+  --haze: linear-gradient(180deg, #cf9f4b 0%, #dfb25d 28%, #d8a54d 55%, #c08c38 80%, #a8782c 100%);
+  --storm:
+    radial-gradient(60% 50% at 22% 42%, rgb(74 40 62 / 0.42), transparent 70%),
+    linear-gradient(
+      180deg,
+      #0f1015 0%,
+      #19181f 24%,
+      #281f26 46%,
+      #3d2126 60%,
+      #5e211c 72%,
+      #a02a17 84%,
+      #dc421c 94%,
+      #f0632c 100%
+    );
+  --overcast: linear-gradient(
+    180deg,
+    #4d596c 0%,
+    #5f6b7f 30%,
+    #76829a 60%,
+    #8f9bb0 85%,
+    #a5b0c2 100%
+  );
+
+  /* The sun stands in the haze. By day the haze is bright enough to be written on in ink. */
+  --sun-disc: #fff3d2;
+  --sun-glow: rgb(255 236 190 / 0.5);
+  --sun-height: 30%;
+  --haze-ink: #1d1405;
+  --haze-soft: rgb(29 20 5 / 0.78);
+  --grain-more: 0;
+
+  /* Until something says otherwise, the sky is clear and the vane stands upright. */
+  --turn: 0deg;
+  --air: var(--clear);
+  --grain: 0.2;
+  --on-sky: #fff;
+  --on-sky-soft: rgb(255 255 255 / 0.8);
 }
 
+/* Dusk: the same ground and the same four skies after dark. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #0c100f;
-    --raised: #121816;
-    --ink: #edf2ef;
-    --soft: #909c97;
-    --line: #1f2825;
-    --up: #4fb898;
-    --degraded: #e0ad3c;
-    --down: #f2704f;
-    --none: #2d3834;
+    --ground: #080c14;
+    --raised: #0e131d;
+    --ink: #e9eef6;
+    --soft: #8c97a9;
+    --line: #1d2533;
+
+    --up: #6aa8ff;
+    --degraded: #f0b548;
+    --down: #ff6b4f;
+    --none: #566178;
+
+    --clear:
+      radial-gradient(80% 50% at 60% 100%, rgb(90 160 245 / 0.22), transparent 70%),
+      linear-gradient(180deg, #030817 0%, #051233 28%, #0a2869 56%, #144eb0 82%, #2c76da 100%);
+    --haze: linear-gradient(
+      180deg,
+      #110c05 0%,
+      #291c0b 28%,
+      #573b13 56%,
+      #93651b 82%,
+      #bb8730 100%
+    );
+    --storm:
+      radial-gradient(60% 50% at 22% 42%, rgb(60 30 50 / 0.4), transparent 70%),
+      linear-gradient(
+        180deg,
+        #050508 0%,
+        #0d0b10 26%,
+        #1c1116 50%,
+        #3a1414 68%,
+        #8a2113 84%,
+        #cf3b1a 95%,
+        #e6562a 100%
+      );
+    --overcast: linear-gradient(
+      180deg,
+      #07090e 0%,
+      #10151e 30%,
+      #1c2431 60%,
+      #2b3546 85%,
+      #3a4659 100%
+    );
+
+    /* After dark the sun in the haze is low. */
+    --sun-disc: #ffd58a;
+    --sun-glow: rgb(255 200 110 / 0.32);
+    --sun-height: 64%;
+    --haze-ink: #fff;
+    --haze-soft: rgb(255 255 255 / 0.82);
+    --grain-more: 0.03;
   }
 }
 
-/* The vane: up is up, leaning is degraded, flat is down. */
-.vane {
-  color: var(--none);
-  flex: none;
+/*
+ * Status is direction as well as colour. Anything with data-status knows its angle, its
+ * colour and its weather; the marks, the ticks, the vane on its mast and the sky read them.
+ */
+[data-status="up"] {
+  --turn: 0deg;
+  --status: var(--up);
+  --air: var(--clear);
+  --grain: 0.2;
+  --on-sky: #fff;
+  --on-sky-soft: rgb(255 255 255 / 0.8);
 }
-.vane[data-status="up"] {
-  color: var(--up);
+[data-status="degraded"] {
+  --turn: 45deg;
+  --status: var(--degraded);
+  --air: var(--haze);
+  --grain: 0.28;
+  --on-sky: var(--haze-ink);
+  --on-sky-soft: var(--haze-soft);
 }
-.vane[data-status="degraded"] {
-  color: var(--degraded);
-  transform: rotate(45deg);
+[data-status="down"] {
+  --turn: 90deg;
+  --status: var(--down);
+  --air: var(--storm);
+  --grain: 0.3;
+  --on-sky: #fff;
+  --on-sky-soft: rgb(255 255 255 / 0.8);
 }
-.vane[data-status="down"] {
-  color: var(--down);
-  transform: rotate(90deg);
+[data-status="unknown"] {
+  --turn: 0deg;
+  --status: var(--none);
+  --air: var(--overcast);
+  --grain: 0.24;
+  --on-sky: #fff;
+  --on-sky-soft: rgb(255 255 255 / 0.8);
 }
 
-/* One tick per day, saying the same thing in the same way. */
+/*
+ * Where the status is a choice on the page, the page turns with the choice: a checked input
+ * with the value "degraded" or "down" inside .turns turns everything in it.
+ */
+.turns:has([value="degraded"]:checked) {
+  --turn: 45deg;
+  --status: var(--degraded);
+  --on-sky: var(--haze-ink);
+  --on-sky-soft: var(--haze-soft);
+}
+.turns:has([value="down"]:checked) {
+  --turn: 90deg;
+  --status: var(--down);
+}
+
+/* Type: one grotesk, set large and tight for the few display words; a mono for readings. */
+.display {
+  font-weight: 350;
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+  text-wrap: balance;
+}
+.data {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.01em;
+}
+.label {
+  font: 500 0.6875rem/1 var(--mono);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+/*
+ * The sky: a gradient taken from life, cloud and film grain. It follows data-status on
+ * itself, and is clear without one. Type and line work sit directly on it, above the grain.
+ */
+.sky {
+  position: relative;
+  isolation: isolate;
+  background: var(--air);
+  color: var(--on-sky);
+  --focus: var(--on-sky);
+}
+.sky::before,
+.sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+/* Drawn at least 90rem wide: a phone sees a piece of the sky, and --cloud-x says which. */
+.sky::before {
+  background: url("../assets/sky-clear.webp") var(--cloud-x, 0%) 0 / max(100%, 90rem) 100% no-repeat;
+}
+.sky[data-status="degraded"]::before {
+  background:
+    radial-gradient(
+      circle at var(--sun-x, 74%) var(--sun-y, var(--sun-height)),
+      var(--sun-disc) 0 var(--sun, 27px),
+      transparent calc(var(--sun, 27px) + 2px)
+    ),
+    radial-gradient(
+      42% 70% at var(--sun-x, 74%) var(--sun-y, var(--sun-height)),
+      var(--sun-glow),
+      transparent 70%
+    ),
+    url("../assets/sky-haze.webp") var(--cloud-x, 0%) 0 / max(100%, 90rem) 100% no-repeat;
+}
+.sky[data-status="down"]::before {
+  background-image: url("../assets/sky-storm.webp");
+}
+.sky[data-status="unknown"]::before {
+  background-image: url("../assets/sky-overcast.webp");
+}
+.sky::after {
+  background: url("../assets/grain.webp") 0 0 / 128px;
+  mix-blend-mode: overlay;
+  opacity: calc(var(--grain) + var(--grain-more));
+}
+@media (prefers-color-scheme: dark) {
+  .sky::before {
+    background-image: url("../assets/sky-clear-dusk.webp");
+  }
+  .sky[data-status="degraded"]::before {
+    background-image:
+      radial-gradient(
+        circle at var(--sun-x, 74%) var(--sun-y, var(--sun-height)),
+        var(--sun-disc) 0 var(--sun, 27px),
+        transparent calc(var(--sun, 27px) + 2px)
+      ),
+      radial-gradient(
+        42% 70% at var(--sun-x, 74%) var(--sun-y, var(--sun-height)),
+        var(--sun-glow),
+        transparent 70%
+      ),
+      url("../assets/sky-haze-dusk.webp");
+  }
+  .sky[data-status="down"]::before {
+    background-image: url("../assets/sky-storm-dusk.webp");
+  }
+  .sky[data-status="unknown"]::before {
+    background-image: url("../assets/sky-overcast-dusk.webp");
+  }
+}
+@media (min-resolution: 1.5dppx) {
+  .sky::after {
+    background-size: 64px;
+  }
+}
+
+/* The mark: the vane, small. Its pivot is the SVG origin, and it turns about that point. */
+.mark {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  overflow: visible;
+  color: var(--status, currentColor);
+  fill: currentColor;
+}
+.mark > * {
+  transform-origin: 0 0;
+  rotate: var(--turn);
+}
+/* With nothing to report it is an outline. */
+[data-status="unknown"] > .mark > *,
+.mark[data-status="unknown"] > * {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+.sky .mark {
+  color: inherit;
+}
+
+/* The name: the vane and the word, drawn as one piece. */
+.lockup {
+  display: block;
+  width: auto;
+  height: 1.5rem;
+  flex: none;
+  fill: currentColor;
+}
+
+/* The vane on its mast, drawn as an instrument. Its lines stay hairlines at any size. */
+.rig {
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+}
+.rig * {
+  vector-effect: non-scaling-stroke;
+}
+.rig .arc {
+  stroke-width: 1;
+  stroke-dasharray: 1 7;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+.rig .stops {
+  stroke-width: 1.25;
+}
+.rig .mast {
+  stroke-width: 1.5;
+}
+.rig .turn {
+  transform-origin: 0 0;
+  rotate: var(--turn);
+}
+.rig .lit,
+.rig .shade {
+  fill: currentColor;
+  stroke-width: 1;
+}
+.rig .shade {
+  fill-opacity: 0.36;
+}
+.rig .pin {
+  fill: currentColor;
+  stroke: none;
+}
+[data-status="unknown"] .rig .lit,
+[data-status="unknown"] .rig .shade {
+  fill: none;
+}
+
+/*
+ * One tick per day, standing on the baseline. Up stands, degraded leans, down lies flat, so
+ * a row keeps its meaning with the colour taken away. A day with no data is a point.
+ */
 .ticks {
-  display: flex;
-  height: 1.75rem;
+  --tick: 2px;
+  --tick-h: 2rem;
+  display: grid;
+  grid-template-columns: repeat(var(--tick-cols, 90), minmax(0, 1fr));
+  row-gap: 0.5rem;
 }
 .ticks i {
-  flex: 1;
-  display: grid;
-  place-items: center;
+  position: relative;
+  height: var(--tick-h);
 }
 .ticks i::before {
   content: "";
-  width: var(--tick, 2px);
-  height: 100%;
-  border-radius: 1px;
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: var(--tick);
+  height: var(--tick);
+  translate: -50% 0;
+  border-radius: 0.5px;
   background: var(--none);
 }
-.ticks i.up::before {
+.ticks .up::before {
+  height: 100%;
   background: var(--up);
 }
-.ticks i.degraded::before {
-  height: 62%;
+.ticks .degraded::before {
+  --lean: calc(var(--tick-h) * 0.42);
+  height: var(--lean);
+  /* Turned about its middle, then let down until its foot rests on the baseline. */
+  bottom: calc(var(--tick) * 0.3536 - var(--lean) * 0.1464);
+  rotate: 45deg;
   background: var(--degraded);
-  transform: rotate(24deg);
 }
-.ticks i.down::before {
-  width: 84%;
-  height: 3px;
+.ticks .down::before {
+  /* As long as the gap between its neighbours allows, and never a dot. */
+  width: max(200% - 2 * var(--tick) - 1px, 5px);
+  height: calc(var(--tick) + 1px);
   background: var(--down);
 }
-@media (min-width: 40rem) {
+/* At either end of a row the dash stays inside it, flush with where a bar would stand. */
+.ticks .down:first-child::before {
+  left: calc(50% - var(--tick) / 2);
+  translate: none;
+}
+.ticks .down:last-child::before {
+  left: auto;
+  right: calc(50% - var(--tick) / 2);
+  translate: none;
+}
+/* What that day was, for anyone who points at it. */
+.ticks i[data-tip]:hover::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% + 0.5rem);
+  left: 50%;
+  translate: -50%;
+  padding: 0.3rem 0.5rem;
+  border-radius: 2px;
+  background: var(--ink);
+  color: var(--ground);
+  font: 400 0.6875rem/1.4 var(--mono);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.ticks i:nth-child(-n + 10)[data-tip]:hover::after {
+  left: 0;
+  translate: none;
+}
+.ticks i:nth-last-child(-n + 10)[data-tip]:hover::after {
+  left: auto;
+  right: 0;
+  translate: none;
+}
+
+/* On a phone, ninety days are two rows of 45: the older half above the newer. */
+@media (max-width: 40rem) {
   .ticks {
-    --tick: 3px;
+    --tick-cols: 45;
+    --tick-h: 1.375rem;
+  }
+  .ticks .down:nth-child(46)::before {
+    left: calc(50% - var(--tick) / 2);
+    translate: none;
+  }
+  .ticks .down:nth-child(45)::before {
+    left: auto;
+    right: calc(50% - var(--tick) / 2);
+    translate: none;
+  }
+  .ticks i:nth-child(n + 46):nth-child(-n + 55)[data-tip]:hover::after {
+    left: 0;
+    translate: none;
+  }
+  .ticks i:nth-child(n + 36):nth-child(-n + 45)[data-tip]:hover::after {
+    left: auto;
+    right: 0;
+    translate: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The vane swings past its mark on the wind, then holds. */
+  .rig .turn {
+    transition: rotate 1.2s cubic-bezier(0.3, 1.45, 0.45, 1);
+  }
+  .rig.settles .turn {
+    animation: settle 2.4s cubic-bezier(0.2, 0.6, 0.2, 1) backwards;
+  }
+}
+@keyframes settle {
+  0% {
+    rotate: calc(var(--turn) - 64deg);
+  }
+  42% {
+    rotate: calc(var(--turn) + 9deg);
+  }
+  68% {
+    rotate: calc(var(--turn) - 4deg);
+  }
+  86% {
+    rotate: calc(var(--turn) + 1.5deg);
   }
 }
