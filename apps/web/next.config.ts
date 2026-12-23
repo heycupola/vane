@@ -21,6 +21,18 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@repo/db", "@repo/ui"],
   poweredByHeader: false,
   agentRules: false,
+  async redirects() {
+    // The address this copy had before, whose links should keep working.
+    if (!vars.MOVED_FROM) return [];
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: String(vars.MOVED_FROM).replaceAll(".", "\\.") }],
+        destination: `${new URL(String(vars.BETTER_AUTH_URL)).origin}/:path*`,
+        statusCode: 301,
+      },
+    ];
+  },
   async headers() {
     return [
       {

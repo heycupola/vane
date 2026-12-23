@@ -20,7 +20,7 @@
     },
   ],
   "vars": {
-    // Status pages live at <slug>.<ROOT_DOMAIN>. See DEPLOY.md.
+    // Status pages live at <ROOT_DOMAIN>/s/<slug>. See DEPLOY.md.
     "ROOT_DOMAIN": "localhost:8787",
   },
   // The settings above are for local development. These are the deployed copies. See DEPLOY.md.
@@ -36,12 +36,17 @@
         },
       ],
       "vars": {
-        "ROOT_DOMAIN": "canvardar.workers.dev",
+        "ROOT_DOMAIN": "vane-edge-dev.canvardar.workers.dev",
       },
     },
     "production": {
       "name": "vane-edge",
-      "workers_dev": true,
+      "workers_dev": false,
+      // More specific than the website's route on the same host, so these two win.
+      "routes": [
+        { "pattern": "vane.cupo.la/s/*", "zone_name": "cupo.la" },
+        { "pattern": "vane.cupo.la/_vane/*", "zone_name": "cupo.la" },
+      ],
       "d1_databases": [
         {
           "binding": "DB",
@@ -50,7 +55,7 @@
         },
       ],
       "vars": {
-        "ROOT_DOMAIN": "canvardar.workers.dev",
+        "ROOT_DOMAIN": "vane.cupo.la",
       },
     },
   },

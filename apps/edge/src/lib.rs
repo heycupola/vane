@@ -38,18 +38,12 @@ async fn fetch(req: Request, env: Env, ctx: Context) -> Result<Response> {
         "/_vane/icon.svg" | "/favicon.ico" => return icon(Status::Up),
         "/_vane/icon-degraded.svg" => return icon(Status::Degraded),
         "/_vane/icon-down.svg" => return icon(Status::Down),
-        "/" => {}
-        _ => {
-            return html(
-                page::message_page("Page not found", "There is nothing at this address."),
-                404,
-            );
-        }
+        _ => {}
     }
 
     let root = env.var("ROOT_DOMAIN")?.to_string();
     let host = req.headers().get("host")?.unwrap_or_default();
-    let Some(target) = host::resolve(&host, &root) else {
+    let Some(target) = host::resolve(&host, &path, &root) else {
         return no_page();
     };
 

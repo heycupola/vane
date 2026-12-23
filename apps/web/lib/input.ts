@@ -24,7 +24,7 @@ export function text(value: FormDataEntryValue | null, max: number): string | nu
   return trimmed && trimmed.length <= max ? trimmed : null;
 }
 
-/** Turns a project name into a subdomain, or null when nothing usable is left. */
+/** Turns a project name into the end of its address, or null when nothing usable is left. */
 export function slugify(name: string): string | null {
   const slug = name
     .toLowerCase()
@@ -59,12 +59,15 @@ export function parseUrl(value: string): string | null {
   return url.href;
 }
 
-/** A hostname someone can point at us. Accepts a pasted URL. */
-export function parseDomain(value: string, root: string): string | null {
+/**
+ * A hostname someone can point at us. Accepts a pasted URL. `zone` is the Cloudflare zone we run on:
+ * registering one of its own hostnames could take over whatever else lives there.
+ */
+export function parseDomain(value: string, zone: string): string | null {
   const input = value.includes("://") ? value : `https://${value}`;
   if (!URL.canParse(input)) return null;
   const { hostname } = new URL(input);
   if (!isPublicHost(hostname)) return null;
-  if (hostname === root || hostname.endsWith(`.${root}`)) return null;
+  if (hostname === zone || hostname.endsWith(`.${zone}`)) return null;
   return hostname;
 }

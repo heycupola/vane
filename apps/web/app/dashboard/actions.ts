@@ -157,8 +157,8 @@ export async function connectDomain(_: FormState, form: FormData): Promise<FormS
   const project = await ownProject(form);
   if (project.domain) return { error: "Remove the current domain first." };
   if (!domainsEnabled()) return { error: "Custom domains are not set up on this server yet." };
-  const root = getCloudflareContext().env.ROOT_DOMAIN;
-  const domain = parseDomain(String(form.get("domain") ?? "").trim(), root);
+  const zone = getCloudflareContext().env.ZONE_NAME;
+  const domain = parseDomain(String(form.get("domain") ?? "").trim(), zone);
   if (!domain) return { error: "Enter a domain you own, like status.acme.com." };
 
   // Reserve it in our database first, so two projects never share one hostname.

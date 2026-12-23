@@ -6,7 +6,7 @@ Open source status pages, and nothing else. Add your services, connect your doma
 
 - **Automatic checks.** Every URL is checked once a minute. Two failed tries in a row mark it down.
 - **Manual override.** Set any service to operational, degraded or down, and clear it when you are done.
-- **Your own domain.** Every project gets a subdomain and can have one custom domain, with its certificate.
+- **Your own domain.** Every project gets an address of its own and can have one custom domain, with its certificate.
 - **90 days of history.** Uptime and incidents come from the checks. There is nothing to write up.
 
 A weather vane shows its status by where it points: up is up, leaning is degraded, flat is down. The sky behind it says the same thing as weather: clear, haze, storm. The shape carries the meaning, so nobody has to tell colours apart.
@@ -44,7 +44,7 @@ bun run db:migrate
 bun run dev
 ```
 
-The dashboard runs at `http://localhost:3000`, and status pages at `http://<slug>.localhost:8787`. Cron does not fire locally, so start a round of checks yourself:
+The dashboard runs at `http://localhost:3000`, and status pages at `http://localhost:8787/s/<slug>`. Cron does not fire locally, so start a round of checks yourself:
 
 ```sh
 curl "http://localhost:8787/__scheduled?cron=*+*+*+*+*"

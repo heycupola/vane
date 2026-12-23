@@ -1,17 +1,16 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { Mark } from "@repo/ui/components/vane";
 import Link from "next/link";
 import { Band } from "@/components/band";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { requireUser } from "@/lib/auth";
 import { listProjects } from "@/lib/db";
+import { pageAddress } from "@/lib/domains";
 import { LABELS, overallStatus } from "@/lib/status";
 import { createProject } from "./actions";
 
 export default async function Projects() {
   const user = await requireUser();
   const projects = await listProjects(user.id);
-  const root = getCloudflareContext().env.ROOT_DOMAIN;
   const services = projects.flatMap((project) => project.services);
 
   return (
@@ -35,11 +34,7 @@ export default async function Projects() {
               <li key={project.id}>
                 <Link href={`/dashboard/${project.slug}`} className="row">
                   <span className="sp-n truncate">{project.name}</span>
-                  <span className="data truncate text-soft">
-                    {project.domain_status === "active"
-                      ? project.domain
-                      : `${project.slug}.${root}`}
-                  </span>
+                  <span className="data truncate text-soft">{pageAddress(project)}</span>
                   <span className="data">{project.services.length}</span>
                   <span className="sp-state" data-status={status}>
                     <Mark />
