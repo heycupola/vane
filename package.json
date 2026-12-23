@@ -29,6 +29,7 @@
     "format:check": "turbo run format:check",
     "check-types": "turbo run check-types",
     "test": "turbo run test",
+    "verify": "turbo run lint format:check check-types test && turbo run build",
     "db:migrate": "turbo run db:migrate --filter=@repo/db",
     "prepare": "lefthook install"
   },
