@@ -17,7 +17,7 @@
         {
           "binding": "DB",
           "database_name": "vane-dev",
-          "database_id": "00000000-0000-0000-0000-000000000000",
+          "database_id": "87609259-1e12-48d0-848b-43dfcc0fd9ed",
           "migrations_dir": "migrations",
         },
       ],
@@ -27,7 +27,7 @@
         {
           "binding": "DB",
           "database_name": "vane",
-          "database_id": "00000000-0000-0000-0000-000000000000",
+          "database_id": "35dee91a-83de-48af-baa0-81438f5c30ce",
           "migrations_dir": "migrations",
         },
       ],
