@@ -5,6 +5,7 @@ export default atmn({
   plans: [
     plan({
       planId: PLAN.id,
+      versionSlug: "v1",
       active: true,
       name: "Vane, hosted",
       price: { amount: PLAN.price, interval: "year" },
