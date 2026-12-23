@@ -27,7 +27,11 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
+/* At least as tall as the window, so the footer rests at the foot of a short page. */
 body {
+  display: flex;
+  min-height: 100svh;
+  flex-direction: column;
   background: var(--ground);
   color: var(--ink);
   font: 400 1rem/1.5 var(--sans);
