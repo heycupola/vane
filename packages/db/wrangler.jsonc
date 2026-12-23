@@ -1,6 +1,6 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  // Only used to run migrations. Keep the database id in sync with apps/web and apps/edge.
+  // Only used to run migrations. Keep the database ids in sync with apps/web and apps/edge.
   "name": "vane-db",
   "compatibility_date": "2026-12-01",
   "d1_databases": [
@@ -11,4 +11,26 @@
       "migrations_dir": "migrations",
     },
   ],
+  "env": {
+    "dev": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "vane-dev",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "migrations",
+        },
+      ],
+    },
+    "production": {
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "vane",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "migrations",
+        },
+      ],
+    },
+  },
 }

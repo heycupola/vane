@@ -10,7 +10,8 @@
     "format": "cargo fmt",
     "format:check": "cargo fmt --check",
     "test": "cargo test",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy --env production",
+    "deploy:dev": "wrangler deploy --env dev"
   },
   "devDependencies": {
     "wrangler": "catalog:"

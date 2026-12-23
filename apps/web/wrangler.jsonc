@@ -26,4 +26,49 @@
     "BETTER_AUTH_URL": "http://localhost:3000",
     "ROOT_DOMAIN": "localhost:8787",
   },
+  // The settings above are for local development. These are the deployed copies. See DEPLOY.md.
+  "env": {
+    "dev": {
+      "name": "vane-web-dev",
+      "workers_dev": true,
+      "services": [
+        {
+          "binding": "WORKER_SELF_REFERENCE",
+          "service": "vane-web-dev",
+        },
+      ],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "vane-dev",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+        },
+      ],
+      "vars": {
+        "BETTER_AUTH_URL": "https://vane-web-dev.canvardar.workers.dev",
+        "ROOT_DOMAIN": "canvardar.workers.dev",
+      },
+    },
+    "production": {
+      "name": "vane-web",
+      "workers_dev": true,
+      "services": [
+        {
+          "binding": "WORKER_SELF_REFERENCE",
+          "service": "vane-web",
+        },
+      ],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "vane",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+        },
+      ],
+      "vars": {
+        "BETTER_AUTH_URL": "https://vane-web.canvardar.workers.dev",
+        "ROOT_DOMAIN": "canvardar.workers.dev",
+      },
+    },
+  },
 }

@@ -1,18 +1,23 @@
 # Deploying Vane
 
-Vane runs on one Cloudflare account. The examples use `vane.example` as the domain; replace it with yours.
+Vane runs on one Cloudflare account, as two copies: `production` and `dev`. Each has its own workers, database and secrets, set under `env` in the three `wrangler.jsonc` files. The settings above `env` are for local development only.
+
+Both start on `workers.dev`, where the dashboard works but subdomains do not, so only the project whose slug is the edge worker's name (`vane-edge`, or `vane-edge-dev`) has a public page. Step 2 fixes that with a real domain. The examples use `vane.example`; replace it with yours.
 
 ## 1. Database
 
 ```sh
 bunx wrangler login
 bunx wrangler d1 create vane
+bunx wrangler d1 create vane-dev
 ```
 
-Put the `database_id` it prints into all three `wrangler.jsonc` files: `apps/web`, `apps/edge` and `packages/db`. Then create the tables:
+Put each `database_id` it prints into the matching `env` of all three `wrangler.jsonc` files: `apps/web`, `apps/edge` and `packages/db`. Then create the tables:
 
 ```sh
-cd packages/db && bun run db:migrate:remote
+cd packages/db
+bun run db:migrate:remote
+bun run db:migrate:remote:dev
 ```
 
 ## 2. Domain
@@ -26,7 +31,9 @@ Add the domain to Cloudflare and create two proxied DNS records. The address is 
 
 Customers point their domains at `<project id>.vane.example`, which the wildcard covers. `cname` is only the fallback origin.
 
-Point each worker at the domain. In `apps/web/wrangler.jsonc`:
+Use a domain that serves nothing else: the `*/*` route below answers for every proxied host on it.
+
+Point each production worker at the domain. Under `env.production` in `apps/web/wrangler.jsonc`:
 
 ```jsonc
 "routes": [{ "pattern": "vane.example", "custom_domain": true }],
@@ -36,7 +43,7 @@ Point each worker at the domain. In `apps/web/wrangler.jsonc`:
 },
 ```
 
-In `apps/edge/wrangler.jsonc`:
+Under `env.production` in `apps/edge/wrangler.jsonc`:
 
 ```jsonc
 // Matches subdomains and customers' own domains. The dashboard's more specific route wins on its own host.
@@ -46,13 +53,13 @@ In `apps/edge/wrangler.jsonc`:
 
 ## 3. Sign-in
 
-Create a [GitHub OAuth app](https://github.com/settings/developers) with the callback `https://vane.example/api/auth/callback/github`, then set the secrets:
+Create a [GitHub OAuth app](https://github.com/settings/developers) with the callback `<BETTER_AUTH_URL>/api/auth/callback/github`, then set the secrets. Use `--env dev` for the dev copy:
 
 ```sh
 cd apps/web
-openssl rand -base64 32 | bunx wrangler secret put BETTER_AUTH_SECRET
-bunx wrangler secret put GITHUB_CLIENT_ID
-bunx wrangler secret put GITHUB_CLIENT_SECRET
+openssl rand -base64 32 | bunx wrangler secret put BETTER_AUTH_SECRET --env production
+bunx wrangler secret put GITHUB_CLIENT_ID --env production
+bunx wrangler secret put GITHUB_CLIENT_SECRET --env production
 ```
 
 ## 4. Custom domains
@@ -65,8 +72,8 @@ Skip this if you only need subdomains. The dashboard says so when it is not set 
 
 ```sh
 cd apps/web
-bunx wrangler secret put CLOUDFLARE_API_TOKEN
-bunx wrangler secret put CLOUDFLARE_ZONE_ID
+bunx wrangler secret put CLOUDFLARE_API_TOKEN --env production
+bunx wrangler secret put CLOUDFLARE_ZONE_ID --env production
 ```
 
 ## 5. Deploy
@@ -76,7 +83,9 @@ bunx wrangler secret put CLOUDFLARE_ZONE_ID
 (cd apps/web && bun run deploy)
 ```
 
-To deploy from GitHub on every push to `main`, add the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, then set the repository variable `DEPLOY` to `true`. That token needs to edit Workers and D1; it is not the one from step 4.
+Use `bun run deploy:dev` for the dev copy.
+
+To deploy production from GitHub on every push to `main`, add the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, then set the repository variable `DEPLOY` to `true`. That token needs to edit Workers and D1; it is not the one from step 4.
 
 ## Limits
 
