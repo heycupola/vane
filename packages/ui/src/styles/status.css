@@ -189,10 +189,12 @@
   color: var(--soft);
 }
 
+/* Last on the page, and at the foot of the window when the page is shorter than it. */
 .sp-foot {
   display: flex;
   align-items: center;
   gap: 0.625rem;
+  margin-top: auto;
   padding: 4.5rem 0 2.5rem;
   color: var(--soft);
   font-size: 0.8125rem;
