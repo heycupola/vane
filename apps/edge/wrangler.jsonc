@@ -46,6 +46,9 @@
       "routes": [
         { "pattern": "vane.cupo.la/s/*", "zone_name": "cupo.la" },
         { "pattern": "vane.cupo.la/_vane/*", "zone_name": "cupo.la" },
+        // Customers' own domains. The zone also has "*cupo.la/*" set to no worker, which keeps
+        // this one off everything else we run there. Never remove that route first. See DEPLOY.md.
+        { "pattern": "*/*", "zone_name": "cupo.la" },
       ],
       "d1_databases": [
         {

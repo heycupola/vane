@@ -74,12 +74,12 @@ Skip this if projects do not need their own domains. The dashboard says so when 
 2. If the zone serves anything else, protect it before the next step. Under **Workers Routes**, add `*example.com/*` with the worker set to **None**. The routes from step 2 are more specific, so they still win.
 3. Add `{ "pattern": "*/*", "zone_name": "example.com" }` to the routes in `apps/edge/wrangler.jsonc`. It catches customers' domains, and every proxied host in the zone that has no route of its own.
 4. Create an API token with **Zone → SSL and Certificates → Edit** on this zone.
-5. Set the secrets:
+5. Put the zone's ID, from its **Overview** page, in `CLOUDFLARE_ZONE_ID`, under `env.production` in `apps/web/wrangler.jsonc`.
+6. Set the token as a secret:
 
 ```sh
 cd apps/web
 bunx wrangler secret put CLOUDFLARE_API_TOKEN --env production
-bunx wrangler secret put CLOUDFLARE_ZONE_ID --env production
 ```
 
 ## 5. Payments
@@ -126,7 +126,7 @@ The site's address in search results, link previews, `sitemap.xml` and `llms.txt
 1. In [Google Search Console](https://search.google.com/search-console), add the address as a URL prefix property and choose the HTML tag. Put its `content` in `GOOGLE_SITE_VERIFICATION`, under `env.production` in `apps/web/wrangler.jsonc`.
 2. Deploy, press **Verify**, then submit `sitemap.xml` under **Sitemaps**.
 
-When a site that is already in search moves to its own domain, add the new address as its own property, redirect every page of the old address to the new one with a 301, and use **Settings → Change of address** on the old property. Keep the redirect for at least 180 days.
+When a site that is already in search moves to its own domain, add the new address as its own property with its own tag, redirect every page of the old address to the new one with a 301, and use **Settings → Change of address** on the old property. Keep the redirect for at least 180 days.
 
 ## Limits
 
