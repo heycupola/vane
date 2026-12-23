@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { parseDomain, parseUrl, slugify } from "./input";
 
 describe("slugify", () => {
-  test("makes a subdomain out of a name", () => {
+  test("makes an address out of a name", () => {
     expect(slugify("Acme Cloud!")).toBe("acme-cloud");
     expect(slugify("Crème Brûlée")).toBe("creme-brulee");
     expect(slugify("pıxel")).toBe("pixel");
@@ -43,7 +43,7 @@ describe("parseDomain", () => {
     expect(parseDomain("https://status.acme.com/", "vane.dev")).toBe("status.acme.com");
   });
 
-  test("refuses our own domain and bare names", () => {
+  test("refuses our own zone and bare names", () => {
     expect(parseDomain("vane.dev", "vane.dev")).toBeNull();
     expect(parseDomain("other.vane.dev", "vane.dev")).toBeNull();
     expect(parseDomain("acme", "vane.dev")).toBeNull();

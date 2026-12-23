@@ -1,4 +1,3 @@
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { Day, Override, Project, Service } from "@repo/db";
 import { Ticks, uptime } from "@repo/ui/components/ticks";
 import { Mark } from "@repo/ui/components/vane";
@@ -8,7 +7,7 @@ import { Band } from "@/components/band";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { requireUser } from "@/lib/auth";
 import { getProject, today } from "@/lib/db";
-import { domainTarget } from "@/lib/domains";
+import { domainTarget, pageAddress } from "@/lib/domains";
 import { currentStatus, LABELS, overallStatus } from "@/lib/status";
 import {
   addService,
@@ -33,12 +32,8 @@ export default async function ProjectPage({ params }: Props) {
   if (!found) notFound();
   const { project, services, days } = found;
 
-  const root = getCloudflareContext().env.ROOT_DOMAIN;
-  const address =
-    project.domain_status === "active" && project.domain
-      ? project.domain
-      : `${project.slug}.${root}`;
-  const scheme = root.startsWith("localhost") ? "http" : "https";
+  const address = pageAddress(project);
+  const scheme = address.startsWith("localhost") ? "http" : "https";
   const status = overallStatus(services);
 
   return (

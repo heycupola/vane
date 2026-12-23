@@ -8,6 +8,13 @@ import type { DomainStatus, Project } from "@repo/db";
 
 type Hostname = { id: string; hostname: string; status: string; ssl?: { status?: string } };
 
+/** Where a project's status page is, without the scheme: its own domain, or a path of ours. */
+export function pageAddress(project: Pick<Project, "slug" | "domain" | "domain_status">): string {
+  return project.domain_status === "active" && project.domain
+    ? project.domain
+    : `${getCloudflareContext().env.ROOT_DOMAIN}/s/${project.slug}`;
+}
+
 /**
  * Where a project's domain has to point. Each project has its own target, built from an id that is
  * never reused, so a record left behind by one customer cannot be picked up by another.

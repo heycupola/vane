@@ -22,9 +22,10 @@
     },
   ],
   "vars": {
-    // Where the dashboard lives, and the domain status pages hang off. See DEPLOY.md.
+    // Where the dashboard lives, where status pages live, and the Cloudflare zone. See DEPLOY.md.
     "BETTER_AUTH_URL": "http://localhost:3000",
     "ROOT_DOMAIN": "localhost:8787",
+    "ZONE_NAME": "localhost",
   },
   // The settings above are for local development. These are the deployed copies. See DEPLOY.md.
   "env": {
@@ -46,12 +47,15 @@
       ],
       "vars": {
         "BETTER_AUTH_URL": "https://vane-web-dev.canvardar.workers.dev",
-        "ROOT_DOMAIN": "canvardar.workers.dev",
+        "ROOT_DOMAIN": "vane-edge-dev.canvardar.workers.dev",
+        "ZONE_NAME": "workers.dev",
       },
     },
     "production": {
       "name": "vane-web",
+      // Still on, so that the old address can redirect.
       "workers_dev": true,
+      "routes": [{ "pattern": "vane.cupo.la/*", "zone_name": "cupo.la" }],
       "services": [
         {
           "binding": "WORKER_SELF_REFERENCE",
@@ -66,11 +70,13 @@
         },
       ],
       "vars": {
-        "BETTER_AUTH_URL": "https://vane-web.canvardar.workers.dev",
+        "BETTER_AUTH_URL": "https://vane.cupo.la",
+        "MOVED_FROM": "vane-web.canvardar.workers.dev",
         // Only this copy may appear in search results.
         "SEARCHABLE": "true",
         "GOOGLE_SITE_VERIFICATION": "bqY4cLksEC0_8WxeN2cTkJL2OgmRgUyftxUNGRsKthU",
-        "ROOT_DOMAIN": "canvardar.workers.dev",
+        "ROOT_DOMAIN": "vane.cupo.la",
+        "ZONE_NAME": "cupo.la",
       },
     },
   },

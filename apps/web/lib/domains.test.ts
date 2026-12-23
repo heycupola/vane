@@ -5,7 +5,7 @@ mock.module("@opennextjs/cloudflare", () => ({
     env: { CLOUDFLARE_API_TOKEN: "t", CLOUDFLARE_ZONE_ID: "z", ROOT_DOMAIN: "vane.dev" },
   }),
 }));
-const { createHostname, deleteHostname, domainTarget, hostnameStatus, pointsAt } =
+const { createHostname, deleteHostname, domainTarget, hostnameStatus, pageAddress, pointsAt } =
   await import("./domains");
 
 const realFetch = globalThis.fetch;
@@ -60,6 +60,12 @@ test("is active only once the certificate is too", async () => {
 test("treats an already deleted hostname as deleted", async () => {
   cloudflare({ status: 404, body: { success: false, errors: [] } });
   await deleteHostname("h1");
+});
+
+test("gives every project an address, and its own domain once that works", () => {
+  const project = { slug: "acme", domain: "status.acme.com" };
+  expect(pageAddress({ ...project, domain_status: "pending" })).toBe("vane.dev/s/acme");
+  expect(pageAddress({ ...project, domain_status: "active" })).toBe("status.acme.com");
 });
 
 test("only accepts a record that points at this very project", async () => {

@@ -1,6 +1,7 @@
 interface CloudflareEnv {
   DB: D1Database;
   ROOT_DOMAIN: string;
+  ZONE_NAME: string;
   BETTER_AUTH_URL: string;
   BETTER_AUTH_SECRET: string;
   GITHUB_CLIENT_ID: string;

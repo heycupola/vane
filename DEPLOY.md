@@ -2,7 +2,7 @@
 
 Vane runs on one Cloudflare account, as two copies: `production` and `dev`. Each has its own workers, database and secrets, set under `env` in the three `wrangler.jsonc` files. The settings above `env` are for local development only.
 
-Both start on `workers.dev`, where the dashboard works but subdomains do not, so only the project whose slug is the edge worker's name (`vane-edge`, or `vane-edge-dev`) has a public page. Step 2 fixes that with a real domain. The examples use `vane.example`; replace it with yours.
+A copy works on `workers.dev` alone, except for customers' own domains. Status pages live at `<ROOT_DOMAIN>/s/<slug>`, so there `ROOT_DOMAIN` is the address of the edge worker. Step 2 puts the website and the status pages on one host of your own. The examples use `vane.example.com`, in the zone `example.com`; replace them with yours.
 
 ## 1. Database
 
@@ -22,34 +22,38 @@ bun run db:migrate:remote:dev
 
 ## 2. Domain
 
-Add the domain to Cloudflare and create two proxied DNS records. The address is a placeholder, because the worker answers before it is ever used:
+Add the zone to Cloudflare and create two proxied DNS records. The address is a placeholder, because the worker answers before it is ever used:
 
-| Type | Name    | Content |
-| ---- | ------- | ------- |
-| AAAA | `*`     | `100::` |
-| AAAA | `cname` | `100::` |
+| Type | Name     | Content |
+| ---- | -------- | ------- |
+| AAAA | `vane`   | `100::` |
+| AAAA | `*.vane` | `100::` |
 
-Customers point their domains at `<project id>.vane.example`, which the wildcard covers. `cname` is only the fallback origin.
+Customers point their domains at `<project id>.vane.example.com`, which the wildcard covers.
 
-Use a domain that serves nothing else: the `*/*` route below answers for every proxied host on it.
-
-Point each production worker at the domain. Under `env.production` in `apps/web/wrangler.jsonc`:
+Point each production worker at the host. Under `env.production` in `apps/web/wrangler.jsonc`:
 
 ```jsonc
-"routes": [{ "pattern": "vane.example", "custom_domain": true }],
+"routes": [{ "pattern": "vane.example.com/*", "zone_name": "example.com" }],
 "vars": {
-  "BETTER_AUTH_URL": "https://vane.example",
-  "ROOT_DOMAIN": "vane.example",
+  "BETTER_AUTH_URL": "https://vane.example.com",
+  "ROOT_DOMAIN": "vane.example.com",
+  "ZONE_NAME": "example.com",
 },
 ```
 
 Under `env.production` in `apps/edge/wrangler.jsonc`:
 
 ```jsonc
-// Matches subdomains and customers' own domains. The dashboard's more specific route wins on its own host.
-"routes": [{ "pattern": "*/*", "zone_name": "vane.example" }],
-"vars": { "ROOT_DOMAIN": "vane.example" },
+// More specific than the website's route on the same host, so these two win.
+"routes": [
+  { "pattern": "vane.example.com/s/*", "zone_name": "example.com" },
+  { "pattern": "vane.example.com/_vane/*", "zone_name": "example.com" },
+],
+"vars": { "ROOT_DOMAIN": "vane.example.com" },
 ```
+
+When a copy moves, put its old host in `MOVED_FROM` in `apps/web/wrangler.jsonc` and it redirects to the new one.
 
 ## 3. Sign-in
 
@@ -64,11 +68,13 @@ bunx wrangler secret put GITHUB_CLIENT_SECRET --env production
 
 ## 4. Custom domains
 
-Skip this if you only need subdomains. The dashboard says so when it is not set up.
+Skip this if projects do not need their own domains. The dashboard says so when it is not set up.
 
-1. In the Cloudflare dashboard, open **SSL/TLS → Custom Hostnames**, enable Cloudflare for SaaS, and set the fallback origin to `cname.vane.example`.
-2. Create an API token with **Zone → SSL and Certificates → Edit** on this zone.
-3. Set the secrets:
+1. In the Cloudflare dashboard, open **SSL/TLS → Custom Hostnames**, enable Cloudflare for SaaS, and set the fallback origin to `vane.example.com`.
+2. If the zone serves anything else, protect it before the next step. Under **Workers Routes**, add `*example.com/*` with the worker set to **None**. The routes from step 2 are more specific, so they still win.
+3. Add `{ "pattern": "*/*", "zone_name": "example.com" }` to the routes in `apps/edge/wrangler.jsonc`. It catches customers' domains, and every proxied host in the zone that has no route of its own.
+4. Create an API token with **Zone → SSL and Certificates → Edit** on this zone.
+5. Set the secrets:
 
 ```sh
 cd apps/web

@@ -12,7 +12,7 @@ export function GET() {
 
 - Checks: every URL is requested once a minute. Two failed tries in a row mark it down.
 - Manual override: any service can be set to operational, degraded or down by hand.
-- Address: every project gets a subdomain and can have one custom domain, with its certificate.
+- Address: every project gets an address on this site and can have one custom domain, with its certificate.
 - History: ${HISTORY_DAYS} days of uptime and incidents, written by the checks.
 - Status pages are a single HTML file with no JavaScript.
 - Status is shown by direction as well as colour: up, leaning, flat.
