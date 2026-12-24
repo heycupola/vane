@@ -75,8 +75,17 @@ async fn observe(check: &Check) -> Option<Status> {
     Some(if ok { Status::Up } else { Status::Down })
 }
 
-/// Whether the URL responds with a 2xx or 3xx in time. `None` when Cloudflare would not let us
-/// ask, which says nothing about the service.
+/// What an answer says about a service. A 429 only says that we may not ask right now: workers
+/// share their addresses with many others, and a busy site limits them all together.
+fn verdict(code: u16) -> Option<bool> {
+    match code {
+        429 => None,
+        _ => Some((200..400).contains(&code)),
+    }
+}
+
+/// Whether the URL responds with a 2xx or 3xx in time. `None` when we were not allowed to ask,
+/// by Cloudflare or by the site, which says nothing about the service.
 async fn answers(url: &str) -> Option<bool> {
     let headers = Headers::new();
     let _ = headers.set(
@@ -97,15 +106,45 @@ async fn answers(url: &str) -> Option<bool> {
         let timeout = Delay::from(TIMEOUT);
         pin_mut!(response, timeout);
         match select(response, timeout).await {
-            Either::Left((Ok(response), _)) => Some((200..400).contains(&response.status_code())),
+            Either::Left((Ok(response), _)) => {
+                let code = response.status_code();
+                let ok = verdict(code);
+                if ok != Some(true) {
+                    console_warn!("{url} answered {code}");
+                }
+                ok
+            }
             Either::Left((Err(error), _)) if error.to_string().contains("subrequests") => {
                 console_error!("could not check {url}: {error}");
                 None
             }
-            _ => Some(false),
+            Either::Left((Err(error), _)) => {
+                console_warn!("{url} did not answer: {error}");
+                Some(false)
+            }
+            Either::Right(_) => {
+                console_warn!("{url} took too long");
+                Some(false)
+            }
         }
     };
     // Either it is late or we have the status. The body is of no interest.
     controller.abort();
     ok
+}
+
+#[cfg(test)]
+mod tests {
+    use super::verdict;
+
+    #[test]
+    fn being_told_to_slow_down_is_not_an_outage() {
+        assert_eq!(verdict(429), None);
+        for code in [200, 204, 301, 304] {
+            assert_eq!(verdict(code), Some(true), "{code}");
+        }
+        for code in [400, 403, 404, 500, 503] {
+            assert_eq!(verdict(code), Some(false), "{code}");
+        }
+    }
 }
