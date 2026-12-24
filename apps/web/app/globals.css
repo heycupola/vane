@@ -532,7 +532,10 @@
     border-bottom: 1px solid var(--line);
   }
   .projects {
-    --cols: minmax(0, 1fr) minmax(0, 1.4fr) 4.5rem 9.5rem;
+    --cols: minmax(0, 1fr) minmax(0, 1.4fr) 9.5rem;
+  }
+  .projects ul {
+    border-top: 1px solid var(--ink);
   }
   .projects a.row {
     transition: background-color 0.15s;
@@ -544,10 +547,30 @@
     --cols: 13.5rem minmax(0, 1fr) 4rem 8.25rem 10.5rem;
   }
   .services article {
-    padding-bottom: 0.875rem;
+    position: relative;
   }
   .services article > .row {
     padding-bottom: 0.25rem;
+  }
+  /*
+   * The whole of a service opens it for editing: its summary is laid over the article, and only
+   * what does something else of its own stands above that.
+   */
+  .services summary {
+    padding-bottom: 0.875rem;
+  }
+  .services summary::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .services article:has(summary:hover) {
+    background: color-mix(in oklab, var(--ink) 4%, transparent);
+  }
+  .services article :is(.ticks, .by-hand),
+  .services summary + div {
+    position: relative;
+    z-index: 1;
   }
   .domain {
     --cols: minmax(0, 1fr) auto;
@@ -698,9 +721,6 @@
     }
     .projects a.row {
       row-gap: 0.25rem;
-    }
-    .projects a.row > .data:nth-child(3) {
-      display: none;
     }
     .projects a.row > .sp-state {
       grid-area: 1 / 2;
