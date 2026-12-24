@@ -5,6 +5,7 @@ import { DESIGNS, type Project } from "@repo/db";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { parseAlertUrl, sendAlert } from "@/lib/alerts";
 import { getAuth, requireUser } from "@/lib/auth";
 import { db, now } from "@/lib/db";
 import {
@@ -16,6 +17,7 @@ import {
   pointsAt,
 } from "@/lib/domains";
 import { parseDomain, parseUrl, slugify, text } from "@/lib/input";
+import { readNotice } from "@/lib/notices";
 import { PICTURE_BYTES, pictureType } from "@/lib/picture";
 
 export type FormState = { error?: string } | null;
@@ -23,6 +25,8 @@ export type FormState = { error?: string } | null;
 const MAX_PROJECTS = 20;
 /** Per account, so nobody can fill a round of checks on their own. */
 const MAX_SERVICES = 100;
+/** Shown at once, so the services are never far down the page. */
+const MAX_NOTICES = 5;
 /** How long someone may hold a domain without pointing it at us before others can claim it. */
 const CLAIM_SECONDS = 86_400;
 
@@ -300,4 +304,62 @@ async function clearDomain(projectId: string, domain: string) {
     )
     .bind(projectId, domain)
     .run();
+}
+
+export async function postNotice(_: FormState, form: FormData): Promise<FormState> {
+  const project = await ownProject(form);
+  const notice = readNotice(form, now());
+  if ("error" in notice) return notice;
+  const { meta } = await db()
+    .prepare(
+      `INSERT INTO notices (id, project_id, text, starts_at, ends_at, created_at)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6
+       WHERE (SELECT count(*) FROM notices
+              WHERE project_id = ?2 AND (ends_at IS NULL OR ends_at > ?6)) < ?7`,
+    )
+    .bind(
+      crypto.randomUUID(),
+      project.id,
+      notice.text,
+      notice.starts_at,
+      notice.ends_at,
+      now(),
+      MAX_NOTICES,
+    )
+    .run();
+  if (meta.changes === 0) return { error: `Remove a notice first. A page shows ${MAX_NOTICES}.` };
+  refresh(project);
+  return null;
+}
+
+export async function removeNotice(_: FormState, form: FormData): Promise<FormState> {
+  const project = await ownProject(form);
+  await db()
+    .prepare("DELETE FROM notices WHERE id = ? AND project_id = ?")
+    .bind(String(form.get("notice")), project.id)
+    .run();
+  refresh(project);
+  return null;
+}
+
+/** Keeps a webhook only once it has taken a message, so a wrong one is not found out in an outage. */
+export async function setAlerts(_: FormState, form: FormData): Promise<FormState> {
+  const project = await ownProject(form);
+  const url = parseAlertUrl(String(form.get("url") ?? "").trim());
+  if (!url) return { error: "Enter the https address of a webhook." };
+  if (
+    !(await sendAlert(url, `Vane posts here when a service in ${project.name} changes status.`))
+  ) {
+    return { error: "That webhook did not take our test message. Check the address." };
+  }
+  await db().prepare("UPDATE projects SET alert_url = ? WHERE id = ?").bind(url, project.id).run();
+  refresh(project);
+  return null;
+}
+
+export async function removeAlerts(_: FormState, form: FormData): Promise<FormState> {
+  const project = await ownProject(form);
+  await db().prepare("UPDATE projects SET alert_url = NULL WHERE id = ?").bind(project.id).run();
+  refresh(project);
+  return null;
 }

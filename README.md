@@ -8,6 +8,9 @@ Open source status pages, and nothing else. Add your services, connect your doma
 - **Manual override.** Set any service to operational, degraded or down, and clear it when you are done.
 - **Your own domain.** Every project gets an address of its own and can have one custom domain, with its certificate.
 - **90 days of history.** Uptime and incidents come from the checks. There is nothing to write up.
+- **Notices.** Tell visitors about planned maintenance or an incident, with a start and an end if you like.
+- **Alerts.** A Slack, Discord or other webhook hears when a service changes status.
+- **Feed and badge.** Every page has an Atom feed at `/feed.xml` and a badge for your README at `/badge.svg`.
 - **Your own look.** A project can show its picture, a line about itself and a link home, and wear one of twenty designs.
 
 A weather vane shows its status by where it points: up is up, leaning is degraded, flat is down. The sky behind it says the same thing as weather: clear, haze, storm. The shape carries the meaning, so nobody has to tell colours apart.

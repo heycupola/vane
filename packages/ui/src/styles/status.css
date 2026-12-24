@@ -195,12 +195,65 @@
   font-weight: 500;
 }
 
+/* What the owner has to say comes before what the checks saw. */
+.sp-notices {
+  padding-bottom: 3.25rem;
+}
+.sp-notices ul {
+  padding: 0;
+  list-style: none;
+}
+.sp-notices li {
+  display: grid;
+  grid-template-columns: 11.5rem minmax(0, 1fr);
+  column-gap: 2rem;
+  align-items: baseline;
+  padding: 0.9375rem 0;
+  border-top: 1px solid var(--line);
+}
+.sp-notices li:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.sp-notices .data {
+  color: var(--soft);
+}
+.sp-text {
+  max-width: 40rem;
+  font-size: 1.0625rem;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  white-space: pre-line;
+}
+
 .sp-incidents {
   padding-top: 4rem;
 }
-.sp-incidents > h2 {
+.sp-incidents > h2,
+.sp-top,
+.sp-notices > h2 {
   padding-bottom: 0.75rem;
   color: var(--soft);
+}
+.sp-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.sp-feed {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+.sp-feed:hover {
+  color: var(--ink);
+}
+.sp-feed:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 2px;
 }
 .sp-incidents ul {
   padding: 0;
@@ -305,6 +358,9 @@
   .sp-incidents li {
     grid-template-columns: 9.5rem minmax(0, 1fr) auto;
   }
+  .sp-notices li {
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+  }
 }
 
 /* A phone: the headline first, then the vane on the horizon. */
@@ -332,6 +388,13 @@
   }
   .sp-incidents {
     padding-top: 3rem;
+  }
+  .sp-notices {
+    padding-bottom: 2rem;
+  }
+  .sp-notices li {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.25rem;
   }
   .sp-incidents li {
     grid-template-columns: minmax(0, 1fr) auto;

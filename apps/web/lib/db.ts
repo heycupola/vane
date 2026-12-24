@@ -1,5 +1,5 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { type Day, HISTORY_DAYS, type Project, type Service } from "@repo/db";
+import { type Day, HISTORY_DAYS, type Notice, type Project, type Service } from "@repo/db";
 
 export function db() {
   return getCloudflareContext().env.DB;
@@ -34,7 +34,7 @@ export async function getProject(userId: string, slug: string) {
     .first<Project>();
   if (!project) return null;
 
-  const [services, days] = await db().batch([
+  const [services, days, notices] = await db().batch([
     db()
       .prepare("SELECT * FROM services WHERE project_id = ? ORDER BY created_at, id")
       .bind(project.id),
@@ -44,10 +44,17 @@ export async function getProject(userId: string, slug: string) {
          WHERE services.project_id = ? AND days.day > ?`,
       )
       .bind(project.id, today() - HISTORY_DAYS),
+    db()
+      .prepare(
+        `SELECT * FROM notices WHERE project_id = ? AND (ends_at IS NULL OR ends_at > ?)
+         ORDER BY starts_at, created_at`,
+      )
+      .bind(project.id, now()),
   ]);
   return {
     project,
     services: (services?.results ?? []) as Service[],
     days: Map.groupBy((days?.results ?? []) as Day[], (day) => day.service_id),
+    notices: (notices?.results ?? []) as Notice[],
   };
 }

@@ -1,13 +1,15 @@
 //! Serves public status pages and runs the checks behind them.
 
+mod alert;
 mod check;
 mod design;
+mod feed;
 mod host;
 mod model;
 mod page;
 mod store;
 
-use host::Target;
+use host::{Target, View};
 use model::Status;
 use worker::{
     Cache, Context, D1Database, Date, Env, Method, Request, Response, Result, ScheduleContext,
@@ -47,14 +49,19 @@ async fn fetch(req: Request, env: Env, ctx: Context) -> Result<Response> {
 
     let root = env.var("ROOT_DOMAIN")?.to_string();
     let host = req.headers().get("host")?.unwrap_or_default();
-    let Some(target) = host::resolve(&host, &path, &root) else {
+    let Some((target, view)) = host::resolve(&host, &path, &root) else {
         return no_page();
     };
 
     let cache = Cache::default();
+    let part = match view {
+        View::Page => "",
+        View::Feed => "/feed",
+        View::Badge => "/badge",
+    };
     let key = match &target {
-        Target::Slug(name) => format!("https://cache.vane/slug/{name}"),
-        Target::Domain(name) => format!("https://cache.vane/domain/{name}"),
+        Target::Slug(name) => format!("https://cache.vane/slug/{name}{part}"),
+        Target::Domain(name) => format!("https://cache.vane/domain/{name}{part}"),
     };
     let cached = cache.get(&key, false).await.unwrap_or_default();
     let age = cached.as_ref().and_then(|response| {
@@ -67,13 +74,13 @@ async fn fetch(req: Request, env: Env, ctx: Context) -> Result<Response> {
         (Some(page), Some(age)) if age < FRESH => public(page),
         (Some(page), Some(age)) if age < STALE => {
             ctx.wait_until(async move {
-                if let Err(error) = render(&db, &target, &cache, &key).await {
+                if let Err(error) = render(&db, &target, view, &root, &cache, &key).await {
                     console_error!("could not refresh {key}: {error}");
                 }
             });
             public(page)
         }
-        (cached, _) => match render(&db, &target, &cache, &key).await {
+        (cached, _) => match render(&db, &target, view, &root, &cache, &key).await {
             Ok(Some(page)) => public(page),
             Ok(None) => no_page(),
             Err(error) => {
@@ -104,7 +111,11 @@ async fn scheduled(event: ScheduledEvent, env: Env, _ctx: ScheduleContext) {
 
 async fn run(env: &Env, now: i64) -> Result<()> {
     let db = env.d1("DB")?;
-    check::round(&db, now).await?;
+    let news = check::round(&db, now).await?;
+    let root = env.var("ROOT_DOMAIN")?.to_string();
+    if let Err(error) = alert::send(&db, &news, &root).await {
+        console_error!("could not send alerts: {error}");
+    }
     if now.rem_euclid(86_400) < 60 {
         store::prune(&db, now).await?;
     }
@@ -114,18 +125,32 @@ async fn run(env: &Env, now: i64) -> Result<()> {
 async fn render(
     db: &D1Database,
     target: &Target,
+    view: View,
+    root: &str,
     cache: &Cache,
     key: &str,
 ) -> Result<Option<Response>> {
     let now = now();
-    let Some(page) = store::page(db, target, now).await? else {
+    let Some(page) = store::page(db, target, root, now).await? else {
         // Deleted or disconnected: do not keep serving the old copy.
         let _ = cache.delete(key, false).await;
         return Ok(None);
     };
-    let mut response = html(page::status_page(&page, now), 200)?;
+    let mut response = html(
+        match view {
+            View::Page => page::status_page(&page, now),
+            View::Feed => feed::feed(&page, root, now),
+            View::Badge => page::badge(&page),
+        },
+        200,
+    )?;
     let headers = response.headers_mut();
     headers.set("cache-control", &format!("public, max-age={KEEP}"))?;
+    match view {
+        View::Page => {}
+        View::Feed => headers.set("content-type", "application/atom+xml; charset=utf-8")?,
+        View::Badge => headers.set("content-type", "image/svg+xml")?,
+    }
     headers.set(RENDERED_AT, &now.to_string())?;
     if let Err(error) = cache.put(key, response.cloned()?).await {
         console_error!("could not cache {key}: {error}");

@@ -10,7 +10,8 @@ Minimal status pages on Cloudflare. `README.md` has the layout and the commands.
 - A status page can wear a design: one stylesheet in `packages/ui/src/styles/designs` that only sets tokens and names no pictures. A page with none wears the first, Meridian. `DESIGNS` in `packages/db`, the list in `apps/edge/src/design.rs` and the imports in `packages/ui/src/styles/designs.css` name the same files. Change all three.
 - Public pages ship no JavaScript and escape everything that came from a user.
 - Only the dashboard writes `logos`, and only a picture that `pictureType` accepts. `apps/edge` serves it as it is stored.
-- Only the cron round in `apps/edge` writes `days`, `incidents` and `services.status`. The dashboard sets `services.override`.
+- Only the cron round in `apps/edge` writes `days`, `incidents` and `services.status`. The dashboard sets `services.override` and writes `notices`.
+- `projects.alert_url` is a key to someone's channel. Never log it, show it whole or send it to the browser. The shape of an alert is in both `apps/edge/src/alert.rs` and `apps/web/lib/alerts.ts`. Change both.
 - Every dashboard query and action filters by the signed-in user. Actions go through `ownProject`.
 - `HISTORY_DAYS` and the rule for a day's status exist in both `packages/db`/`packages/ui` and `apps/edge/src/model.rs`. Change both.
 - Timestamps in our own tables are Unix seconds; `days.day` is days since the epoch, in UTC.

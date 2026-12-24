@@ -24,6 +24,8 @@ export type Project = {
   design: Design | null;
   /** When its picture was last set. The picture is in `logos`, and the edge worker serves it. */
   logo_at: number | null;
+  /** The webhook that hears when a service changes status. Whoever has it can post there. */
+  alert_url: string | null;
   created_at: number;
 };
 
@@ -35,6 +37,16 @@ export type Service = {
   url: string | null;
   override: Override | null;
   status: Status;
+  created_at: number;
+};
+
+/** What the owner tells visitors, until `ends_at` or until it is removed. */
+export type Notice = {
+  id: string;
+  project_id: string;
+  text: string;
+  starts_at: number;
+  ends_at: number | null;
   created_at: number;
 };
 
