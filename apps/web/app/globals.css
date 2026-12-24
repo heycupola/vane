@@ -136,8 +136,12 @@
     align-items: center;
     gap: 0.5rem;
     margin-top: 1.375rem;
+    color: var(--on-sky-soft);
     font-size: 0.9375rem;
-    font-weight: 500;
+  }
+  /* What went wrong is said in full white, with the vane lying flat. */
+  .door [role="alert"] {
+    color: var(--on-sky);
   }
   .door .mark {
     color: inherit;

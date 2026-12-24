@@ -190,7 +190,7 @@ function ServiceFields({ service }: { service?: Service }) {
         maxLength={2048}
         defaultValue={service?.url ?? undefined}
         placeholder="https://acme.com/health"
-        aria-label="URL to check, optional"
+        aria-label="URL to check. Leave it empty for a service you only set by hand."
         autoComplete="off"
         className="field font-mono text-[0.75rem]"
       />
@@ -317,7 +317,13 @@ function Domain({ project }: { project: Project }) {
       {project.domain && project.domain_status === "active" && (
         <div className="row">
           <p className="data truncate">{project.domain}</p>
-          {remove}
+          <div className="flex items-center gap-8">
+            <p className="sp-state" data-status="up">
+              <Mark />
+              Connected
+            </p>
+            {remove}
+          </div>
         </div>
       )}
       {project.domain && project.domain_status === "pending" && (

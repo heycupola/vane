@@ -44,11 +44,13 @@ export default async function Login({
             Continue with GitHub
           </SubmitButton>
         </form>
-        {error && (
-          <p role="alert">
+        {error ? (
+          <p role="alert" className="font-medium">
             <Mark status="down" />
-            GitHub did not sign you in. Try again.
+            GitHub did not sign you in. Please try again.
           </p>
+        ) : (
+          <p>This also creates new accounts.</p>
         )}
       </div>
       <footer>
