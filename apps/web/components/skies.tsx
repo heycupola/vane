@@ -5,15 +5,15 @@ import { LABELS } from "@/lib/status";
 
 /** The four skies of a status page, and what puts each one up. */
 const SKIES: { sky: string; status: Status; rule: string }[] = [
-  { sky: "Clear", status: "up", rule: "Every service answers." },
-  { sky: "Haze", status: "degraded", rule: "Something is off. Set by hand." },
-  { sky: "Storm", status: "down", rule: "No answer, asked twice." },
-  { sky: "Overcast", status: "unknown", rule: "Nothing to report." },
+  { sky: "clear", status: "up", rule: "Every service is up" },
+  { sky: "haze", status: "degraded", rule: "Set by you" },
+  { sky: "storm", status: "down", rule: "Two failed checks" },
+  { sky: "overcast", status: "unknown", rule: "No checks yet" },
 ];
 
 /**
- * The skies side by side, each with its vane. They are one choice, so the one chosen or
- * pointed at opens. The values are the names of the skies, not of the statuses: a checked
+ * The skies side by side, each with its vane. They are one choice, and the one chosen
+ * opens. Pointing at one moves nothing. The values are the names of the skies, not of the statuses: a checked
  * "degraded" or "down" would turn the whole page.
  */
 export function Skies() {
@@ -27,17 +27,14 @@ export function Skies() {
               type="radio"
               name="sky"
               id={`sky-${status}`}
-              value={sky.toLowerCase()}
+              value={sky}
               defaultChecked={index === 0}
               className="sr-only"
             />
             <label htmlFor={`sky-${status}`} className="sky" data-status={status}>
-              <span className="label">{sky}</span>
+              <span className="label">{LABELS[status]}</span>
               <Rig />
-              <span className="say">
-                <span className="display">{LABELS[status]}</span>
-                <span>{rule}</span>
-              </span>
+              <span className="say">{rule}</span>
             </label>
           </Fragment>
         ))}

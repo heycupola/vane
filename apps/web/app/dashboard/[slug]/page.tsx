@@ -1,4 +1,12 @@
-import { type Day, DESIGNS, designName, type Override, type Project, type Service } from "@repo/db";
+import {
+  type Day,
+  DESIGNS,
+  designName,
+  HISTORY_DAYS,
+  type Override,
+  type Project,
+  type Service,
+} from "@repo/db";
 import { Ticks, uptime } from "@repo/ui/components/ticks";
 import { Mark, Rig } from "@repo/ui/components/vane";
 import type { Metadata } from "next";
@@ -48,7 +56,7 @@ export default async function ProjectPage({ params }: Props) {
 
   return (
     <>
-      <Band status={status} design={design}>
+      <Band status={status} design={design} inside>
         <h1 className="display min-w-0 text-[2.75rem] wrap-anywhere">{project.name}</h1>
         <a
           href={`${scheme}://${address}`}
@@ -65,13 +73,17 @@ export default async function ProjectPage({ params }: Props) {
         <section className="services" aria-label="Services">
           <div className="head label" aria-hidden="true">
             <span>Services</span>
-            <span className="flex justify-between max-[72rem]:hidden">
-              <span>90 days ago</span>
-              <span>Today</span>
-            </span>
-            <span className="text-right max-[72rem]:hidden">Uptime</span>
-            <span className="max-[72rem]:hidden">Status</span>
-            <span className="max-[72rem]:hidden">Set by hand</span>
+            {services.length > 0 && (
+              <>
+                <span className="flex justify-between max-[72rem]:hidden">
+                  <span>{HISTORY_DAYS} days ago</span>
+                  <span>Today</span>
+                </span>
+                <span className="text-right max-[72rem]:hidden">Uptime</span>
+                <span className="text-right max-[72rem]:hidden">Status</span>
+                <span className="max-[72rem]:hidden">Override</span>
+              </>
+            )}
           </div>
           {services.map((service) => (
             <ServiceRow
@@ -99,7 +111,7 @@ export default async function ProjectPage({ params }: Props) {
               name="description"
               maxLength={160}
               defaultValue={project.description ?? undefined}
-              placeholder="A line about the project"
+              placeholder="Description"
               aria-label="Description"
               autoComplete="off"
               className="field"
@@ -178,7 +190,7 @@ function ServiceFields({ service }: { service?: Service }) {
         maxLength={2048}
         defaultValue={service?.url ?? undefined}
         placeholder="https://acme.com/health"
-        aria-label="URL to check. Leave it empty for a service you only set by hand."
+        aria-label="URL to check, optional"
         autoComplete="off"
         className="field font-mono text-[0.75rem]"
       />
@@ -216,7 +228,7 @@ function ServiceRow({
         </p>
         <p className="sp-state" data-status={status}>
           <Mark />
-          {LABELS[status]}
+          <span>{LABELS[status]}</span>
         </p>
         {/* One press and it is public, so each choice is a button, never a menu to arrow through. */}
         <form
@@ -242,14 +254,14 @@ function ServiceRow({
         </form>
       </div>
       <details className="group">
-        <summary className="data flex w-fit max-w-full list-none gap-4 text-soft [&::-webkit-details-marker]:hidden">
-          <span className="truncate">{service.url ?? "Set by hand"}</span>
+        <summary className="data flex list-none gap-4 text-soft [&::-webkit-details-marker]:hidden">
+          <span className="truncate">{service.url ?? "No URL"}</span>
           <span className="quiet underline decoration-none underline-offset-4">
             <span className="group-open:hidden">Edit</span>
             <span className="hidden group-open:inline">Close</span>
           </span>
         </summary>
-        <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-2 pt-4 pb-1 max-sm:grid">
+        <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-2 pt-0.5 pb-3.5 max-sm:grid">
           <ActionForm
             action={updateService}
             hidden={ids}
@@ -305,13 +317,7 @@ function Domain({ project }: { project: Project }) {
       {project.domain && project.domain_status === "active" && (
         <div className="row">
           <p className="data truncate">{project.domain}</p>
-          <div className="flex items-center gap-8">
-            <p className="sp-state" data-status="up">
-              <Mark />
-              Connected
-            </p>
-            {remove}
-          </div>
+          {remove}
         </div>
       )}
       {project.domain && project.domain_status === "pending" && (
@@ -343,8 +349,7 @@ function Domain({ project }: { project: Project }) {
             </div>
           </div>
           <p className="pt-4 text-[0.9375rem] text-pretty text-soft">
-            Add this record where you manage DNS for {project.domain}, then check it. On Cloudflare,
-            set it to DNS only.
+            Add this record to your DNS, then check it. On Cloudflare, set it to DNS only.
           </p>
         </>
       )}

@@ -9,9 +9,12 @@ import { SubmitButton } from "@/components/form";
 export function Band({
   status,
   design,
+  inside = false,
   children,
 }: {
   status: Status;
+  /** Whether the page is inside a project, and so needs the way back to the list. */
+  inside?: boolean;
   /** The design of the project the page is about. */
   design?: Design | null;
   children: ReactNode;
@@ -24,9 +27,11 @@ export function Band({
             <Lockup className="h-7.5" />
           </Link>
           <div className="flex items-center gap-7">
-            <Link href="/dashboard" className="link">
-              Projects
-            </Link>
+            {inside && (
+              <Link href="/dashboard" className="link">
+                Projects
+              </Link>
+            )}
             <form action={signOut} className="flex">
               <SubmitButton className="link">Sign out</SubmitButton>
             </form>
