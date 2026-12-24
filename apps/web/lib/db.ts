@@ -28,23 +28,27 @@ export async function listProjects(userId: string): Promise<ProjectWithServices[
 }
 
 export async function getProject(userId: string, slug: string) {
-  const project = await db()
-    .prepare("SELECT * FROM projects WHERE slug = ? AND user_id = ?")
-    .bind(slug, userId)
-    .first<Project>();
-  if (!project) return null;
-
-  const [services, days] = await db().batch([
-    db()
-      .prepare("SELECT * FROM services WHERE project_id = ? ORDER BY created_at, id")
-      .bind(project.id),
+  // Everything in one trip to the database, so each query finds the project by itself.
+  const [projects, services, days] = await db().batch([
+    db().prepare("SELECT * FROM projects WHERE slug = ? AND user_id = ?").bind(slug, userId),
     db()
       .prepare(
-        `SELECT days.* FROM services JOIN days ON days.service_id = services.id
-         WHERE services.project_id = ? AND days.day > ?`,
+        `SELECT services.* FROM services JOIN projects ON projects.id = services.project_id
+         WHERE projects.slug = ? AND projects.user_id = ?
+         ORDER BY services.created_at, services.id`,
       )
-      .bind(project.id, today() - HISTORY_DAYS),
+      .bind(slug, userId),
+    db()
+      .prepare(
+        `SELECT days.* FROM projects JOIN services ON services.project_id = projects.id
+         JOIN days ON days.service_id = services.id
+         WHERE projects.slug = ? AND projects.user_id = ? AND days.day > ?`,
+      )
+      .bind(slug, userId, today() - HISTORY_DAYS),
   ]);
+  const project = (projects?.results as Project[] | undefined)?.[0];
+  if (!project) return null;
+
   return {
     project,
     services: (services?.results ?? []) as Service[],

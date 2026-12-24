@@ -1,7 +1,7 @@
 import { Mark } from "@repo/ui/components/vane";
-import Link from "next/link";
 import { Band } from "@/components/band";
 import { ActionForm, SubmitButton } from "@/components/form";
+import { PageLink } from "@/components/page-link";
 import { requireUser } from "@/lib/auth";
 import { listProjects } from "@/lib/db";
 import { pageAddress } from "@/lib/domains";
@@ -26,14 +26,14 @@ export default async function Projects() {
             const status = overallStatus(project.services);
             return (
               <li key={project.id}>
-                <Link href={`/dashboard/${project.slug}`} className="row">
+                <PageLink href={`/dashboard/${project.slug}`} className="row">
                   <span className="sp-n truncate">{project.name}</span>
                   <span className="data truncate text-soft">{pageAddress(project)}</span>
                   <span className="sp-state" data-status={status}>
                     <Mark />
                     {LABELS[status]}
                   </span>
-                </Link>
+                </PageLink>
               </li>
             );
           })}

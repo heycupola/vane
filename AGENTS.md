@@ -12,6 +12,8 @@ Minimal status pages on Cloudflare. `README.md` has the layout and the commands.
 - Only the dashboard writes `logos`, and only a picture that `pictureType` accepts. `apps/edge` serves it as it is stored.
 - Only the cron round in `apps/edge` writes `days`, `incidents` and `services.status`. The dashboard sets `services.override`.
 - Every dashboard query and action filters by the signed-in user. Actions go through `ownProject`.
+- The browser keeps a dashboard page for 30 seconds. An action that changes something calls `revalidatePath`, also before a `redirect`. Links between dashboard pages are `PageLink`, and every page has a `loading.tsx`.
+- Each trip to the database is time the person waits. Put what a page reads in one `batch`.
 - `HISTORY_DAYS` and the rule for a day's status exist in both `packages/db`/`packages/ui` and `apps/edge/src/model.rs`. Change both.
 - Timestamps in our own tables are Unix seconds; `days.day` is days since the epoch, in UTC.
 
