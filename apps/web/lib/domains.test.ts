@@ -5,8 +5,16 @@ mock.module("@opennextjs/cloudflare", () => ({
     env: { CLOUDFLARE_API_TOKEN: "t", CLOUDFLARE_ZONE_ID: "z", ROOT_DOMAIN: "vane.dev" },
   }),
 }));
-const { createHostname, deleteHostname, domainTarget, hostnameStatus, pageAddress, pointsAt } =
-  await import("./domains");
+const {
+  createHostname,
+  deleteHostname,
+  domainTarget,
+  hostnameStatus,
+  pageAddress,
+  pageUrl,
+  pictureUrl,
+  pointsAt,
+} = await import("./domains");
 
 const realFetch = globalThis.fetch;
 afterEach(() => {
@@ -66,6 +74,18 @@ test("gives every project an address, and its own domain once that works", () =>
   const project = { slug: "acme", domain: "status.acme.com" };
   expect(pageAddress({ ...project, domain_status: "pending" })).toBe("vane.dev/s/acme");
   expect(pageAddress({ ...project, domain_status: "active" })).toBe("status.acme.com");
+});
+
+test("links to a page, and to its picture where its visitors get it", () => {
+  const project = { id: "p1", slug: "acme", domain: "status.acme.com", logo_at: 1700000000 };
+  expect(pageUrl({ ...project, domain_status: "pending" })).toBe("https://vane.dev/s/acme");
+  expect(pictureUrl({ ...project, domain_status: "pending" })).toBe(
+    "https://vane.dev/_vane/logo/p1?v=1700000000",
+  );
+  expect(pictureUrl({ ...project, domain_status: "active" })).toBe(
+    "https://status.acme.com/_vane/logo/p1?v=1700000000",
+  );
+  expect(pictureUrl({ ...project, domain_status: "active", logo_at: null })).toBeNull();
 });
 
 test("only accepts a record that points at this very project", async () => {

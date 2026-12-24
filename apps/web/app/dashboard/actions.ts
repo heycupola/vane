@@ -46,7 +46,11 @@ async function ownProject(form: FormData): Promise<Project> {
   return project ?? redirect("/dashboard");
 }
 
-const refresh = (project: Project) => revalidatePath(`/dashboard/${project.slug}`);
+/**
+ * What an action changed may show on any page of the dashboard: a project has several, and the
+ * list of projects shows the sky of each. So all of them are fetched again when next opened.
+ */
+const refresh = () => revalidatePath("/dashboard", "layout");
 
 export async function signOut() {
   await getAuth().api.signOut({ headers: await headers() });
@@ -91,7 +95,7 @@ export async function createProject(_: FormState, form: FormData): Promise<FormS
       if (isUnique(error)) continue;
       throw error;
     }
-    revalidatePath("/dashboard");
+    refresh();
     redirect(`/dashboard/${slug}`);
   }
   return { error: "That address is taken. Try a slightly different name." };
@@ -108,7 +112,7 @@ export async function deleteProject(_: FormState, form: FormData): Promise<FormS
     }
   }
   await db().prepare("DELETE FROM projects WHERE id = ?").bind(project.id).run();
-  revalidatePath("/dashboard");
+  refresh();
   redirect("/dashboard");
 }
 
@@ -143,7 +147,7 @@ export async function addService(_: FormState, form: FormData): Promise<FormStat
     )
     .run();
   if (meta.changes === 0) return { error: `You can have up to ${MAX_SERVICES} services in total.` };
-  refresh(project);
+  refresh();
   return null;
 }
 
@@ -155,7 +159,7 @@ export async function updateService(_: FormState, form: FormData): Promise<FormS
     .prepare("UPDATE services SET name = ?, url = ? WHERE id = ? AND project_id = ?")
     .bind(service.name, service.url, String(form.get("service")), project.id)
     .run();
-  refresh(project);
+  refresh();
   return null;
 }
 
@@ -167,7 +171,7 @@ export async function setOverride(form: FormData): Promise<void> {
     .prepare("UPDATE services SET override = ? WHERE id = ? AND project_id = ?")
     .bind(override, String(form.get("service")), project.id)
     .run();
-  refresh(project);
+  refresh();
 }
 
 export async function deleteService(_: FormState, form: FormData): Promise<FormState> {
@@ -176,23 +180,30 @@ export async function deleteService(_: FormState, form: FormData): Promise<FormS
     .prepare("DELETE FROM services WHERE id = ? AND project_id = ?")
     .bind(String(form.get("service")), project.id)
     .run();
-  refresh(project);
+  refresh();
   return null;
 }
 
-/** What the status page says about the project: a line, a link, and a picture when one is sent. */
-export async function updateProfile(_: FormState, form: FormData): Promise<FormState> {
+/**
+ * How the status page looks and what it says about the project: its design, a line, a link and a
+ * picture. They are tried out together on the design page and saved together, so a page never
+ * shows half of a change.
+ */
+export async function saveLook(_: FormState, form: FormData): Promise<FormState> {
   const project = await ownProject(form);
-  const description = String(form.get("description") ?? "").trim();
+  const description = String(form.get("description") ?? "")
+    .replace(/\s+/g, " ")
+    .trim();
   if (description.length > 160) return { error: "Keep the description to 160 characters." };
   const input = String(form.get("link") ?? "").trim();
   const link = input && input.length <= 2048 ? parseUrl(input) : null;
   if (input && !link) return { error: "Enter a public link, like https://acme.com." };
+  const design = DESIGNS.find((key) => key === form.get("design")) ?? null;
 
   const statements = [
     db()
-      .prepare("UPDATE projects SET description = ?, link = ? WHERE id = ?")
-      .bind(description || null, link, project.id),
+      .prepare("UPDATE projects SET design = ?, description = ?, link = ? WHERE id = ?")
+      .bind(design, description || null, link, project.id),
   ];
   const file = form.get("picture");
   if (file instanceof File && file.size > 0) {
@@ -212,27 +223,15 @@ export async function updateProfile(_: FormState, form: FormData): Promise<FormS
         .prepare("UPDATE projects SET logo_at = max(?, coalesce(logo_at, 0) + 1) WHERE id = ?")
         .bind(now(), project.id),
     );
+  } else if (form.get("remove") === "picture") {
+    statements.push(
+      db().prepare("DELETE FROM logos WHERE project_id = ?").bind(project.id),
+      db().prepare("UPDATE projects SET logo_at = NULL WHERE id = ?").bind(project.id),
+    );
   }
   await db().batch(statements);
-  refresh(project);
+  refresh();
   return null;
-}
-
-export async function removePicture(_: FormState, form: FormData): Promise<FormState> {
-  const project = await ownProject(form);
-  await db().batch([
-    db().prepare("DELETE FROM logos WHERE project_id = ?").bind(project.id),
-    db().prepare("UPDATE projects SET logo_at = NULL WHERE id = ?").bind(project.id),
-  ]);
-  refresh(project);
-  return null;
-}
-
-export async function setDesign(form: FormData): Promise<void> {
-  const project = await ownProject(form);
-  const design = DESIGNS.find((key) => key === form.get("design")) ?? null;
-  await db().prepare("UPDATE projects SET design = ? WHERE id = ?").bind(design, project.id).run();
-  refresh(project);
 }
 
 export async function connectDomain(_: FormState, form: FormData): Promise<FormState> {
@@ -280,7 +279,7 @@ export async function connectDomain(_: FormState, form: FormData): Promise<FormS
     await clearDomain(project.id, domain);
     return { error: "Cloudflare did not accept that domain. Check the spelling and try again." };
   }
-  refresh(project);
+  refresh();
   return null;
 }
 
@@ -303,7 +302,7 @@ export async function checkDomain(_: FormState, form: FormData): Promise<FormSta
     console.error(error);
     return { error: "We could not reach Cloudflare. Try again in a moment." };
   }
-  refresh(project);
+  refresh();
   return null;
 }
 
@@ -318,7 +317,7 @@ export async function removeDomain(_: FormState, form: FormData): Promise<FormSt
     }
   }
   if (project.domain) await clearDomain(project.id, project.domain);
-  refresh(project);
+  refresh();
   return null;
 }
 
@@ -354,7 +353,7 @@ export async function postNotice(_: FormState, form: FormData): Promise<FormStat
     )
     .run();
   if (meta.changes === 0) return { error: `Remove a notice first. A page shows ${MAX_NOTICES}.` };
-  refresh(project);
+  refresh();
   return null;
 }
 
@@ -364,7 +363,7 @@ export async function removeNotice(_: FormState, form: FormData): Promise<FormSt
     .prepare("DELETE FROM notices WHERE id = ? AND project_id = ?")
     .bind(String(form.get("notice")), project.id)
     .run();
-  refresh(project);
+  refresh();
   return null;
 }
 
@@ -379,13 +378,13 @@ export async function setAlerts(_: FormState, form: FormData): Promise<FormState
     return { error: "That webhook did not take our test message. Check the address." };
   }
   await db().prepare("UPDATE projects SET alert_url = ? WHERE id = ?").bind(url, project.id).run();
-  refresh(project);
+  refresh();
   return null;
 }
 
 export async function removeAlerts(_: FormState, form: FormData): Promise<FormState> {
   const project = await ownProject(form);
   await db().prepare("UPDATE projects SET alert_url = NULL WHERE id = ?").bind(project.id).run();
-  refresh(project);
+  refresh();
   return null;
 }

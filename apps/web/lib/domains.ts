@@ -15,6 +15,23 @@ export function pageAddress(project: Pick<Project, "slug" | "domain" | "domain_s
     : `${getCloudflareContext().env.ROOT_DOMAIN}/s/${project.slug}`;
 }
 
+/** The same address as a link. Only a page on this machine is without a certificate. */
+export function pageUrl(project: Pick<Project, "slug" | "domain" | "domain_status">): string {
+  const address = pageAddress(project);
+  return `${address.startsWith("localhost") ? "http" : "https"}://${address}`;
+}
+
+/**
+ * Where a project's picture is, or null without one. It comes from where the status page does, so
+ * it is the one its visitors see.
+ */
+export function pictureUrl(
+  project: Pick<Project, "id" | "slug" | "domain" | "domain_status" | "logo_at">,
+): string | null {
+  if (!project.logo_at) return null;
+  return `${new URL(pageUrl(project)).origin}/_vane/logo/${project.id}?v=${project.logo_at}`;
+}
+
 /**
  * Where a project's domain has to point. Each project has its own target, built from an id that is
  * never reused, so a record left behind by one customer cannot be picked up by another.
