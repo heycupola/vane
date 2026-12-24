@@ -1,0 +1,35 @@
+/* Morning: a pale, washed blue with high cloud in it. Bright enough for ink. */
+[data-design="morning"] {
+  --up: #0f6fc8;
+  --clear-top: #5fb2ee;
+  --clear:
+    radial-gradient(60% 50% at 78% 0%, rgb(255 255 255 / 0.35), transparent 70%),
+    linear-gradient(
+      180deg,
+      var(--clear-top) 0%,
+      #86c6f3 30%,
+      #abd8f7 58%,
+      #cbe7fa 82%,
+      #e6f4fc 100%
+    );
+  --clear-cloud: rgb(255 255 255 / 0.85);
+  --clear-ink: #06233f;
+  --clear-soft: rgb(6 35 63 / 0.8);
+}
+@media (prefers-color-scheme: dark) {
+  [data-design="morning"] {
+    --up: #5ab8ff;
+    --clear-top: #03111f;
+    --clear: linear-gradient(
+      180deg,
+      var(--clear-top) 0%,
+      #062a45 30%,
+      #0b4a72 58%,
+      #1672a4 84%,
+      #3a9fd0 100%
+    );
+    --clear-cloud: rgb(160 215 255 / 0.22);
+    --clear-ink: #fff;
+    --clear-soft: rgb(255 255 255 / 0.8);
+  }
+}

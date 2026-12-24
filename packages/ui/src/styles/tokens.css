@@ -62,6 +62,12 @@
   --haze-soft: rgb(29 20 5 / 0.78);
   --grain-more: 0;
 
+  /* The cloud in each sky of a design, see below, unless the design has its own. */
+  --clear-cloud: rgb(255 255 255 / 0.5);
+  --haze-cloud: rgb(255 240 205 / 0.3);
+  --storm-cloud: rgb(6 5 9 / 0.85);
+  --overcast-cloud: rgb(255 255 255 / 0.16);
+
   /* Until something says otherwise, the sky is clear and the vane stands upright. */
   --turn: 0deg;
   --air: var(--clear);
@@ -123,20 +129,24 @@
     --haze-ink: #fff;
     --haze-soft: rgb(255 255 255 / 0.82);
     --grain-more: 0.03;
+
+    --haze-cloud: rgb(255 196 110 / 0.13);
+    --overcast-cloud: rgb(150 170 205 / 0.1);
   }
 }
 
 /*
  * Status is direction as well as colour. Anything with data-status knows its angle, its
  * colour and its weather; the marks, the ticks, the vane on its mast and the sky read them.
+ * A sky is written on in white, unless a design says its own is bright enough for ink.
  */
 [data-status="up"] {
   --turn: 0deg;
   --status: var(--up);
   --air: var(--clear);
   --grain: 0.2;
-  --on-sky: #fff;
-  --on-sky-soft: rgb(255 255 255 / 0.8);
+  --on-sky: var(--clear-ink, #fff);
+  --on-sky-soft: var(--clear-soft, rgb(255 255 255 / 0.8));
 }
 [data-status="degraded"] {
   --turn: 45deg;
@@ -151,16 +161,16 @@
   --status: var(--down);
   --air: var(--storm);
   --grain: 0.3;
-  --on-sky: #fff;
-  --on-sky-soft: rgb(255 255 255 / 0.8);
+  --on-sky: var(--storm-ink, #fff);
+  --on-sky-soft: var(--storm-soft, rgb(255 255 255 / 0.8));
 }
 [data-status="unknown"] {
   --turn: 0deg;
   --status: var(--none);
   --air: var(--overcast);
   --grain: 0.24;
-  --on-sky: #fff;
-  --on-sky-soft: rgb(255 255 255 / 0.8);
+  --on-sky: var(--overcast-ink, #fff);
+  --on-sky-soft: var(--overcast-soft, rgb(255 255 255 / 0.8));
 }
 
 /*
@@ -215,9 +225,13 @@
   z-index: -1;
   pointer-events: none;
 }
-/* Drawn at least 90rem wide: a phone sees a piece of the sky, and --cloud-x says which. */
+/*
+ * Drawn at least 90rem wide: a phone sees a piece of the sky, and --cloud-x says which. A sky
+ * that is a small picture of a whole one sets --cloud-wide to nothing.
+ */
 .sky::before {
-  background: url("../assets/sky-clear.webp") var(--cloud-x, 0%) 0 / max(100%, 90rem) 100% no-repeat;
+  background: url("../assets/sky-clear.webp") var(--cloud-x, 0%) 0 /
+    max(100%, var(--cloud-wide, 90rem)) 100% no-repeat;
 }
 .sky[data-status="degraded"]::before {
   background:
@@ -231,7 +245,8 @@
       var(--sun-glow),
       transparent 70%
     ),
-    url("../assets/sky-haze.webp") var(--cloud-x, 0%) 0 / max(100%, 90rem) 100% no-repeat;
+    url("../assets/sky-haze.webp") var(--cloud-x, 0%) 0 / max(100%, var(--cloud-wide, 90rem)) 100%
+      no-repeat;
 }
 .sky[data-status="down"]::before {
   background-image: url("../assets/sky-storm.webp");
@@ -272,6 +287,62 @@
 @media (min-resolution: 1.5dppx) {
   .sky::after {
     background-size: 64px;
+  }
+}
+
+/*
+ * A design is another set of four skies, chosen by a project and named in data-design. It has
+ * no pictures of its own. Its air is a gradient, its cloud is cut out of one of four shapes in
+ * the colour the design gives it, and its sun or moon is a disc that stands where the sun
+ * does. The designs are in ./designs, and each one only sets tokens.
+ */
+:is([data-design] .sky, .sky[data-design]) {
+  --disc: var(--clear-disc, transparent);
+  --glow: var(--clear-glow, transparent);
+  background:
+    radial-gradient(
+      circle at var(--sun-x, 74%) var(--sun-y, var(--sun-height)),
+      var(--disc) 0 var(--sun, 27px),
+      transparent calc(var(--sun, 27px) + 2px)
+    ),
+    radial-gradient(
+      42% 70% at var(--sun-x, 74%) var(--sun-y, var(--sun-height)),
+      var(--glow),
+      transparent 70%
+    ),
+    var(--air);
+}
+:is([data-design] .sky, .sky[data-design])[data-status="degraded"] {
+  --disc: var(--sun-disc);
+  --glow: var(--sun-glow);
+}
+:is([data-design] .sky, .sky[data-design]):is([data-status="down"], [data-status="unknown"]) {
+  --disc: transparent;
+  --glow: transparent;
+}
+/* A design that is drawn has no cloud in it, and says --cloud: none. */
+:is([data-design] .sky, .sky[data-design])::before {
+  display: var(--cloud, block);
+  background: none;
+}
+/* A cloud shape is a picture in greys: the lighter it is, the more cloud there is. */
+@supports (mask-mode: luminance) {
+  :is([data-design] .sky, .sky[data-design])::before {
+    background: var(--clear-cloud);
+    mask: url("../assets/cloud-clear.webp") var(--cloud-x, 0%) 0 /
+      max(100%, var(--cloud-wide, 90rem)) 100% no-repeat luminance;
+  }
+  :is([data-design] .sky, .sky[data-design])[data-status="degraded"]::before {
+    background: var(--haze-cloud);
+    mask-image: url("../assets/cloud-haze.webp");
+  }
+  :is([data-design] .sky, .sky[data-design])[data-status="down"]::before {
+    background: var(--storm-cloud);
+    mask-image: url("../assets/cloud-storm.webp");
+  }
+  :is([data-design] .sky, .sky[data-design])[data-status="unknown"]::before {
+    background: var(--overcast-cloud);
+    mask-image: url("../assets/cloud-overcast.webp");
   }
 }
 

@@ -1,0 +1,71 @@
+/* Noctilucent: night-shining cloud, electric blue, lit from under the horizon long after sunset. */
+[data-design="noctilucent"] {
+  color-scheme: dark;
+  --ground: #060b14;
+  --raised: #0b121e;
+  --ink: #e7eff7;
+  --soft: #8797aa;
+  --line: #172433;
+  --up: #6fcfff;
+  --degraded: #f0b548;
+  --down: #ff6b4f;
+  --none: #4f6074;
+
+  --clear-top: #030816;
+  --clear:
+    radial-gradient(circle at 14% 10%, rgb(255 255 255 / 0.8) 0 0.5px, transparent 1.1px),
+    radial-gradient(circle at 52% 6%, #fff 0 0.6px, transparent 1.3px),
+    radial-gradient(circle at 88% 13%, rgb(255 255 255 / 0.6) 0 0.5px, transparent 1.1px),
+    radial-gradient(110% 50% at 50% 112%, rgb(120 215 255 / 0.5), transparent 70%),
+    linear-gradient(
+      180deg,
+      var(--clear-top) 0%,
+      #071634 30%,
+      #0b2a55 58%,
+      #10476f 82%,
+      #1b6b86 100%
+    );
+  --clear-cloud: linear-gradient(180deg, rgb(150 215 255 / 0.55) 0%, rgb(190 240 255 / 0.8) 100%);
+
+  --haze-top: #110c05;
+  --haze: linear-gradient(
+    180deg,
+    var(--haze-top) 0%,
+    #291c0b 28%,
+    #573b13 56%,
+    #93651b 82%,
+    #bb8730 100%
+  );
+  --haze-cloud: rgb(255 214 150 / 0.2);
+  --haze-ink: #fff;
+  --haze-soft: rgb(255 255 255 / 0.82);
+  --sun-disc: #ffd58a;
+  --sun-glow: rgb(255 200 110 / 0.32);
+  --sun-height: 64%;
+
+  --storm-top: #050508;
+  --storm:
+    radial-gradient(60% 50% at 22% 42%, rgb(60 30 50 / 0.4), transparent 70%),
+    linear-gradient(
+      180deg,
+      var(--storm-top) 0%,
+      #0d0b10 26%,
+      #1c1116 50%,
+      #3a1414 68%,
+      #8a2113 84%,
+      #cf3b1a 95%,
+      #e6562a 100%
+    );
+
+  --overcast-top: #06090f;
+  --overcast: linear-gradient(
+    180deg,
+    var(--overcast-top) 0%,
+    #0e1622 30%,
+    #1a2636 60%,
+    #28384c 85%,
+    #374a60 100%
+  );
+  --overcast-cloud: rgb(150 185 215 / 0.12);
+  --grain-more: 0.03;
+}

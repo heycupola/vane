@@ -1,4 +1,4 @@
-import { HISTORY_DAYS } from "@repo/db";
+import { DESIGNS, HISTORY_DAYS } from "@repo/db";
 import { DESCRIPTION, REPO_URL, SITE_URL } from "@/lib/site";
 
 export const dynamic = "force-static";
@@ -14,6 +14,7 @@ export function GET() {
 - Manual override: any service can be set to operational, degraded or down by hand.
 - Address: every project gets an address on this site and can have one custom domain, with its certificate.
 - History: ${HISTORY_DAYS} days of uptime and incidents, written by the checks.
+- Look: a project can show a picture, a description and a link, and wear one of ${DESIGNS.length + 1} designs.
 - Status pages are a single HTML file with no JavaScript.
 - Status is shown by direction as well as colour: up, leaning, flat.
 - Sign-in is with GitHub.

@@ -1,0 +1,87 @@
+/*
+ * Stratosphere: the edge of space. Black overhead, and the air a thin blue line on the curve of
+ * the earth.
+ */
+[data-design="stratosphere"] {
+  color-scheme: dark;
+  --ground: #04060b;
+  --raised: #090c14;
+  --ink: #e9eef6;
+  --soft: #8a93a6;
+  --line: #171d2a;
+  --up: #6fb1ff;
+  --degraded: #f0b548;
+  --down: #ff6b4f;
+  --none: #505a70;
+
+  --clear-top: #000207;
+  --clear:
+    radial-gradient(circle at 6% 22%, rgb(255 255 255 / 0.7) 0 0.5px, transparent 1.1px),
+    radial-gradient(circle at 19% 8%, #fff 0 0.6px, transparent 1.3px),
+    radial-gradient(circle at 31% 33%, rgb(255 255 255 / 0.55) 0 0.5px, transparent 1.1px),
+    radial-gradient(circle at 44% 12%, rgb(255 255 255 / 0.8) 0 0.5px, transparent 1.1px),
+    radial-gradient(circle at 57% 26%, #fff 0 0.8px, transparent 1.6px),
+    radial-gradient(circle at 69% 9%, rgb(255 255 255 / 0.6) 0 0.5px, transparent 1.1px),
+    radial-gradient(circle at 81% 36%, rgb(255 255 255 / 0.7) 0 0.5px, transparent 1.1px),
+    radial-gradient(circle at 92% 17%, #fff 0 0.6px, transparent 1.3px),
+    radial-gradient(circle at 38% 52%, rgb(255 255 255 / 0.45) 0 0.5px, transparent 1.1px),
+    radial-gradient(
+      120% 60% at 50% 148%,
+      #0a2a6c 0 85%,
+      #dff1ff 87%,
+      #6db6ff 89.5%,
+      #1f6fdc 93%,
+      rgb(14 62 150 / 0.55) 99%,
+      rgb(6 24 70 / 0) 112%
+    ),
+    var(--clear-top);
+  --clear-cloud: transparent;
+
+  --haze-top: #030200;
+  --haze:
+    radial-gradient(
+      120% 60% at 50% 148%,
+      #4a3410 0 85%,
+      #fff2cf 87%,
+      #f3c060 89.5%,
+      #c98a22 93%,
+      rgb(140 92 20 / 0.55) 99%,
+      rgb(60 40 8 / 0) 112%
+    ),
+    var(--haze-top);
+  --haze-cloud: transparent;
+  --haze-ink: #fff;
+  --haze-soft: rgb(255 255 255 / 0.82);
+  --sun-disc: #fff6dc;
+  --sun-glow: rgb(255 226 160 / 0.22);
+  --sun-height: 40%;
+
+  --storm-top: #040102;
+  --storm:
+    radial-gradient(
+      120% 60% at 50% 148%,
+      #3c0c08 0 85%,
+      #ffd9c4 87%,
+      #ff7a4a 89.5%,
+      #d63a1c 93%,
+      rgb(150 34 20 / 0.55) 99%,
+      rgb(70 14 10 / 0) 112%
+    ),
+    var(--storm-top);
+  --storm-cloud: transparent;
+
+  --overcast-top: #020305;
+  --overcast:
+    radial-gradient(
+      120% 60% at 50% 148%,
+      #1b222e 0 85%,
+      #aab4c4 87%,
+      #6f7b90 89.5%,
+      #465064 93%,
+      rgb(52 60 78 / 0.55) 99%,
+      rgb(20 24 34 / 0) 112%
+    ),
+    var(--overcast-top);
+  --overcast-cloud: transparent;
+  --grain-more: 0.03;
+}

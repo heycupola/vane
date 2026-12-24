@@ -1,0 +1,33 @@
+/* Afterglow: the sun is down and its light is still in the air, violet over rose. */
+[data-design="afterglow"] {
+  --up: #6a3ec2;
+  --clear-top: #2b1a70;
+  --clear:
+    radial-gradient(90% 60% at 20% 108%, rgb(255 150 170 / 0.4), transparent 70%),
+    linear-gradient(
+      180deg,
+      var(--clear-top) 0%,
+      #4a2590 26%,
+      #7d2f98 52%,
+      #b53f8e 76%,
+      #de5f86 100%
+    );
+  --clear-cloud: rgb(255 190 215 / 0.45);
+}
+@media (prefers-color-scheme: dark) {
+  [data-design="afterglow"] {
+    --up: #b693ff;
+    --clear-top: #0c0624;
+    --clear:
+      radial-gradient(80% 50% at 30% 108%, rgb(255 120 150 / 0.3), transparent 70%),
+      linear-gradient(
+        180deg,
+        var(--clear-top) 0%,
+        #1f0f4a 28%,
+        #45186a 56%,
+        #7d2672 82%,
+        #b33d70 100%
+      );
+    --clear-cloud: rgb(230 150 200 / 0.3);
+  }
+}

@@ -1,0 +1,20 @@
+/* Every design, for a page that shows more than one. A status page carries only its own. */
+@import "./designs/daybreak.css";
+@import "./designs/morning.css";
+@import "./designs/afterglow.css";
+@import "./designs/blue-hour.css";
+@import "./designs/polar.css";
+@import "./designs/lagoon.css";
+@import "./designs/harbour.css";
+@import "./designs/alpine.css";
+@import "./designs/pearl.css";
+@import "./designs/midnight.css";
+@import "./designs/aurora.css";
+@import "./designs/stratosphere.css";
+@import "./designs/noctilucent.css";
+@import "./designs/radar.css";
+@import "./designs/blueprint.css";
+@import "./designs/isobar.css";
+@import "./designs/almanac.css";
+@import "./designs/field.css";
+@import "./designs/bare.css";

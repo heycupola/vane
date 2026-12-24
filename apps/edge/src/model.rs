@@ -36,6 +36,20 @@ impl Status {
 pub struct Project {
     pub id: String,
     pub name: String,
+    pub description: Option<String>,
+    pub link: Option<String>,
+    pub design: Option<String>,
+    /// When its picture was last set, if it has one.
+    pub logo_at: Option<i64>,
+}
+
+/// A project's picture, as the dashboard stored it, and when.
+#[derive(Deserialize)]
+pub struct Logo {
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub image: Vec<u8>,
+    pub logo_at: Option<i64>,
 }
 
 #[derive(Debug, Deserialize)]
