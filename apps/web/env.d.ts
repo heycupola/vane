@@ -6,6 +6,8 @@ interface CloudflareEnv {
   BETTER_AUTH_SECRET: string;
   GITHUB_CLIENT_ID: string;
   GITHUB_CLIENT_SECRET: string;
+  AUTUMN_SECRET_KEY?: string;
+  AUTUMN_WEBHOOK_SECRET?: string;
   CLOUDFLARE_API_TOKEN?: string;
   CLOUDFLARE_ZONE_ID?: string;
 }

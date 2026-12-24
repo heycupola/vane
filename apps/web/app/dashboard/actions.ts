@@ -7,6 +7,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { parseAlertUrl, sendAlert } from "@/lib/alerts";
 import { getAuth, requireUser } from "@/lib/auth";
+import { billingUrl } from "@/lib/autumn";
+import { getPlan } from "@/lib/billing";
 import { db, now } from "@/lib/db";
 import {
   createHostname,
@@ -19,12 +21,15 @@ import {
 import { parseDomain, parseUrl, slugify, text } from "@/lib/input";
 import { readNotice } from "@/lib/notices";
 import { PICTURE_BYTES, pictureType } from "@/lib/picture";
+import { BILLING, PLAN } from "@/lib/plan";
+import { SITE_URL } from "@/lib/site";
 
 export type FormState = { error?: string } | null;
 
 const MAX_PROJECTS = 20;
 /** Per account, so nobody can fill a round of checks on their own. */
-const MAX_SERVICES = 100;
+const MAX_SERVICES = BILLING ? PLAN.services : 100;
+const MAX_DOMAINS = BILLING ? PLAN.domains : MAX_PROJECTS;
 /** Shown at once, so the services are never far down the page. */
 const MAX_NOTICES = 5;
 /** How long someone may hold a domain without pointing it at us before others can claim it. */
@@ -48,8 +53,23 @@ export async function signOut() {
   redirect("/");
 }
 
+/** To checkout, or to the billing portal for someone who already has the plan. */
+export async function openBilling(): Promise<FormState> {
+  const user = await requireUser();
+  let url: string;
+  try {
+    url = await billingUrl(user, SITE_URL);
+  } catch (error) {
+    console.error(error);
+    return { error: "We could not open billing. Try again in a moment." };
+  }
+  redirect(url);
+}
+
 export async function createProject(_: FormState, form: FormData): Promise<FormState> {
   const user = await requireUser();
+  // Makes sure the account has a plan on record before it has anything to show.
+  await getPlan(user.id);
   const name = text(form.get("name"), 60);
   if (!name) return { error: "Give it a name of up to 60 characters." };
 
@@ -218,6 +238,7 @@ export async function setDesign(form: FormData): Promise<void> {
 export async function connectDomain(_: FormState, form: FormData): Promise<FormState> {
   const project = await ownProject(form);
   if (project.domain) return { error: "Remove the current domain first." };
+  if (!(await getPlan(project.user_id)).paid) return { error: "Go live first." };
   if (!domainsEnabled()) return { error: "Custom domains are not set up on this server yet." };
   const zone = getCloudflareContext().env.ZONE_NAME;
   const domain = parseDomain(String(form.get("domain") ?? "").trim(), zone);
@@ -233,11 +254,14 @@ export async function connectDomain(_: FormState, form: FormData): Promise<FormS
       db()
         .prepare(
           `UPDATE projects SET domain = ?, domain_status = 'pending', domain_at = ?
-           WHERE id = ? AND domain IS NULL`,
+           WHERE id = ? AND domain IS NULL
+             AND (SELECT count(*) FROM projects WHERE user_id = ? AND domain IS NOT NULL) < ?`,
         )
-        .bind(domain, now(), project.id),
+        .bind(domain, now(), project.id, project.user_id, MAX_DOMAINS),
     ]);
-    if (!reserved?.meta.changes) return { error: "Remove the current domain first." };
+    if (!reserved?.meta.changes) {
+      return { error: "Another project has your domain. Remove it there first." };
+    }
   } catch (error) {
     if (isUnique(error)) return { error: "That domain is already connected to a project." };
     throw error;

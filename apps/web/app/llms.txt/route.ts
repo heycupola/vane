@@ -1,4 +1,5 @@
 import { DESIGNS, HISTORY_DAYS } from "@repo/db";
+import { BILLING, PLAN } from "@/lib/plan";
 import { DESCRIPTION, REPO_URL, SITE_URL } from "@/lib/site";
 
 export const dynamic = "force-static";
@@ -21,7 +22,7 @@ export function GET() {
 - Status pages are a single HTML file with no JavaScript.
 - Status is shown by direction as well as colour: up, leaning, flat.
 - Sign-in is with GitHub.
-- The code is MIT licensed and runs on Cloudflare Workers and D1, so it can be self-hosted.
+${BILLING ? `- Hosting costs $${PLAN.price} a year for up to ${PLAN.services} services and a custom domain. Setting up is free; pages go live once paid.\n` : ""}- The code is MIT licensed and runs on Cloudflare Workers and D1, so it can be self-hosted.
 
 ## Links
 

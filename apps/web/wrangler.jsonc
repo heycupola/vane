@@ -46,6 +46,8 @@
         },
       ],
       "vars": {
+        // Charges for hosting, through Autumn. Here that is its sandbox, where no money moves.
+        "BILLING": "true",
         "BETTER_AUTH_URL": "https://vane-web-dev.canvardar.workers.dev",
         "ROOT_DOMAIN": "vane-edge-dev.canvardar.workers.dev",
         "ZONE_NAME": "workers.dev",

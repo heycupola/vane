@@ -9,6 +9,10 @@ struct Heartbeat {
     checked_at: Option<i64>,
 }
 
+/// Whether a project's owner has paid, or has nothing to pay. Takes the time as its parameter.
+const LIVE: &str = "NOT EXISTS (SELECT 1 FROM plans
+    WHERE plans.user_id = projects.user_id AND paid = 0 AND live_until <= ?)";
+
 fn int(value: i64) -> D1Type<'static> {
     // D1 takes numbers as doubles; Unix seconds fit exactly.
     D1Type::Real(value as f64)
@@ -21,9 +25,9 @@ pub async fn page(db: &D1Database, target: &Target, root: &str, now: i64) -> Res
     };
     let Some(project) = db
         .prepare(format!(
-            "SELECT id, name, description, link, design, logo_at FROM projects WHERE {named}"
+            "SELECT id, name, description, link, design, logo_at FROM projects WHERE {named} AND {LIVE}"
         ))
-        .bind_refs(&D1Type::Text(key))?
+        .bind_refs(&[D1Type::Text(key), int(now)])?
         .first::<Project>(None)
         .await?
     else {
@@ -78,6 +82,7 @@ pub async fn page(db: &D1Database, target: &Target, root: &str, now: i64) -> Res
     }))
 }
 
+/// Served even when the project is not live: the dashboard shows it while a page is set up.
 pub async fn logo(db: &D1Database, project: &str) -> Result<Option<Logo>> {
     db.prepare(
         "SELECT logos.type, logos.image, projects.logo_at
@@ -89,11 +94,14 @@ pub async fn logo(db: &D1Database, project: &str) -> Result<Option<Logo>> {
     .await
 }
 
-pub async fn checks(db: &D1Database) -> Result<Vec<Check>> {
+pub async fn checks(db: &D1Database, now: i64) -> Result<Vec<Check>> {
     // Services that are down answer slowest, so they wait until everyone else has had a turn.
-    db.prepare(
-        "SELECT id, project_id, name, url, override, status FROM services ORDER BY status = 'down'",
-    )
+    db.prepare(format!(
+        "SELECT services.id, project_id, services.name, url, override, status
+         FROM services JOIN projects ON projects.id = services.project_id
+         WHERE {LIVE} ORDER BY status = 'down'"
+    ))
+    .bind_refs(&int(now))?
     .all()
     .await?
     .results()
