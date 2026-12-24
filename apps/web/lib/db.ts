@@ -28,29 +28,35 @@ export async function listProjects(userId: string): Promise<ProjectWithServices[
 }
 
 export async function getProject(userId: string, slug: string) {
-  const project = await db()
-    .prepare("SELECT * FROM projects WHERE slug = ? AND user_id = ?")
-    .bind(slug, userId)
-    .first<Project>();
+  // Everything in one trip to the database, so each query finds the project by itself.
+  const [projects, services, days, notices] = await db().batch([
+    db().prepare("SELECT * FROM projects WHERE slug = ? AND user_id = ?").bind(slug, userId),
+    db()
+      .prepare(
+        `SELECT services.* FROM services JOIN projects ON projects.id = services.project_id
+         WHERE projects.slug = ? AND projects.user_id = ?
+         ORDER BY services.created_at, services.id`,
+      )
+      .bind(slug, userId),
+    db()
+      .prepare(
+        `SELECT days.* FROM projects JOIN services ON services.project_id = projects.id
+         JOIN days ON days.service_id = services.id
+         WHERE projects.slug = ? AND projects.user_id = ? AND days.day > ?`,
+      )
+      .bind(slug, userId, today() - HISTORY_DAYS),
+    db()
+      .prepare(
+        `SELECT notices.* FROM notices JOIN projects ON projects.id = notices.project_id
+         WHERE projects.slug = ? AND projects.user_id = ?
+           AND (notices.ends_at IS NULL OR notices.ends_at > ?)
+         ORDER BY notices.starts_at, notices.created_at`,
+      )
+      .bind(slug, userId, now()),
+  ]);
+  const project = (projects?.results as Project[] | undefined)?.[0];
   if (!project) return null;
 
-  const [services, days, notices] = await db().batch([
-    db()
-      .prepare("SELECT * FROM services WHERE project_id = ? ORDER BY created_at, id")
-      .bind(project.id),
-    db()
-      .prepare(
-        `SELECT days.* FROM services JOIN days ON days.service_id = services.id
-         WHERE services.project_id = ? AND days.day > ?`,
-      )
-      .bind(project.id, today() - HISTORY_DAYS),
-    db()
-      .prepare(
-        `SELECT * FROM notices WHERE project_id = ? AND (ends_at IS NULL OR ends_at > ?)
-         ORDER BY starts_at, created_at`,
-      )
-      .bind(project.id, now()),
-  ]);
   return {
     project,
     services: (services?.results ?? []) as Service[],

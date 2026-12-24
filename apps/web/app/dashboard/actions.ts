@@ -71,6 +71,7 @@ export async function createProject(_: FormState, form: FormData): Promise<FormS
       if (isUnique(error)) continue;
       throw error;
     }
+    revalidatePath("/dashboard");
     redirect(`/dashboard/${slug}`);
   }
   return { error: "That address is taken. Try a slightly different name." };
@@ -87,6 +88,7 @@ export async function deleteProject(_: FormState, form: FormData): Promise<FormS
     }
   }
   await db().prepare("DELETE FROM projects WHERE id = ?").bind(project.id).run();
+  revalidatePath("/dashboard");
   redirect("/dashboard");
 }
 

@@ -1,31 +1,23 @@
 "use client";
 
-import {
-  type ComponentProps,
-  type ReactNode,
-  startTransition,
-  useActionState,
-  useRef,
-} from "react";
+import { type ReactNode, startTransition, useActionState, useLayoutEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/app/dashboard/actions";
 
 export function SubmitButton({
   children,
   confirm,
-  ...button
+  className,
 }: {
   children: ReactNode;
   /** Asked before the form is sent. */
   confirm?: string;
-} & Pick<
-  ComponentProps<"button">,
-  "className" | "name" | "value" | "title" | "aria-label" | "aria-pressed"
->) {
+  className?: string;
+}) {
   const { pending } = useFormStatus();
   return (
     <button
-      {...button}
+      className={className}
       type="submit"
       disabled={pending}
       aria-busy={pending}
@@ -54,16 +46,24 @@ export function ActionForm({
   children: ReactNode;
 }) {
   const form = useRef<HTMLFormElement>(null);
-  const [state, submit, pending] = useActionState(async (previous: FormState, data: FormData) => {
-    const next = await action(previous, data);
-    if (!next?.error) form.current?.reset();
-    return next;
-  }, null);
+  const [{ error, sent }, submit, pending] = useActionState(
+    async (previous: { error?: string; sent: number }, data: FormData) => {
+      const error = (await action(null, data))?.error;
+      return { error, sent: error ? previous.sent : previous.sent + 1 };
+    },
+    { error: undefined, sent: 0 },
+  );
+  // Only once the page that came back is in place. Before that, clearing the form would put the
+  // words from before the save back in its fields for a moment.
+  useLayoutEffect(() => {
+    if (sent > 0) form.current?.reset();
+  }, [sent]);
   return (
     <form
       ref={form}
       aria-busy={pending}
-      className="aria-busy:opacity-60"
+      // A save that is over at once does not flicker; one that takes a while fades.
+      className="transition-opacity aria-busy:opacity-60 aria-busy:delay-300"
       onSubmit={(event) => {
         event.preventDefault();
         if (pending) return;
@@ -76,9 +76,9 @@ export function ActionForm({
           <input key={name} type="hidden" name={name} value={value} />
         ))}
       <div className={className}>{children}</div>
-      {state?.error && (
+      {error && (
         <p role="alert" className="mt-2 text-[0.8125rem] font-medium text-down">
-          {state.error}
+          {error}
         </p>
       )}
     </form>

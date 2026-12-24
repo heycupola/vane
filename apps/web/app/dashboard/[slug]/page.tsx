@@ -14,6 +14,7 @@ import { notFound } from "next/navigation";
 import { Alerts } from "@/components/alerts";
 import { Badge } from "@/components/badge";
 import { Band } from "@/components/band";
+import { Choice } from "@/components/choice";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { Notices } from "@/components/notices";
 import { Picture } from "@/components/picture";
@@ -147,22 +148,24 @@ export default async function ProjectPage({ params }: Props) {
         <section className="designs pt-14">
           <h2 className="head label">Design</h2>
           {/* One press and it is public, like a status set by hand. */}
-          <form action={setDesign} role="group" aria-label="Design of the status page">
-            <input type="hidden" name="project" value={project.id} />
-            {[null, ...DESIGNS].map((key) => (
-              <SubmitButton
-                key={key ?? ""}
-                name="design"
-                value={key ?? ""}
-                aria-pressed={design === key}
-              >
-                <span className="sky" data-status="up" data-design={key ?? undefined}>
-                  <Rig />
-                </span>
-                <span className="label">{designName(key)}</span>
-              </SubmitButton>
-            ))}
-          </form>
+          <Choice
+            action={setDesign}
+            name="design"
+            value={design ?? ""}
+            hidden={{ project: project.id }}
+            label="Design of the status page"
+            options={[null, ...DESIGNS].map((key) => ({
+              value: key ?? "",
+              children: (
+                <>
+                  <span className="sky" data-status="up" data-design={key ?? undefined}>
+                    <Rig />
+                  </span>
+                  <span className="label">{designName(key)}</span>
+                </>
+              ),
+            }))}
+          />
         </section>
 
         <section className="pt-16">
@@ -240,27 +243,19 @@ function ServiceRow({
           {LABELS[status]}
         </p>
         {/* One press and it is public, so each choice is a button, never a menu to arrow through. */}
-        <form
+        <Choice
           action={setOverride}
-          role="group"
-          aria-label={`Status of ${service.name}`}
+          name="override"
+          value={service.override ?? ""}
+          hidden={ids}
+          label={`Status of ${service.name}`}
           className="by-hand"
-        >
-          <input type="hidden" name="project" value={ids.project} />
-          <input type="hidden" name="service" value={ids.service} />
-          {BY_HAND.map(({ value, label }) => (
-            <SubmitButton
-              key={value}
-              name="override"
-              value={value}
-              title={label}
-              aria-label={label}
-              aria-pressed={(service.override ?? "") === value}
-            >
-              {value ? <Mark status={value} /> : "Auto"}
-            </SubmitButton>
-          ))}
-        </form>
+          options={BY_HAND.map(({ value, label }) => ({
+            value,
+            label,
+            children: value ? <Mark status={value} /> : "Auto",
+          }))}
+        />
       </div>
       <details className="group">
         <summary className="data flex list-none gap-4 text-soft [&::-webkit-details-marker]:hidden">
