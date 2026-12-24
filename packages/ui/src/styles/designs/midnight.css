@@ -1,0 +1,83 @@
+/* Midnight: a clear night with the stars out. It is night here whatever the hour. */
+[data-design="midnight"] {
+  color-scheme: dark;
+  --ground: #070a12;
+  --raised: #0c111c;
+  --ink: #e8edf7;
+  --soft: #8a94aa;
+  --line: #1a2132;
+  --up: #7ea6ff;
+  --degraded: #f0b548;
+  --down: #ff6b4f;
+  --none: #535d75;
+
+  --clear-top: #02040c;
+  --clear:
+    radial-gradient(circle at 8% 14%, #fff 0 0.6px, transparent 1.3px),
+    radial-gradient(circle at 17% 39%, rgb(255 255 255 / 0.6) 0 0.5px, transparent 1.1px),
+    radial-gradient(circle at 26% 9%, rgb(255 255 255 / 0.8) 0 0.5px, transparent 1.1px),
+    radial-gradient(circle at 33% 27%, #fff 0 0.9px, transparent 1.7px),
+    radial-gradient(circle at 41% 15%, rgb(255 255 255 / 0.55) 0 0.5px, transparent 1.1px),
+    radial-gradient(circle at 47% 44%, rgb(255 255 255 / 0.7) 0 0.5px, transparent 1.1px),
+    radial-gradient(circle at 55% 7%, #fff 0 0.6px, transparent 1.3px),
+    radial-gradient(circle at 63% 31%, rgb(255 255 255 / 0.75) 0 0.5px, transparent 1.1px),
+    radial-gradient(circle at 71% 12%, rgb(255 255 255 / 0.6) 0 0.5px, transparent 1.1px),
+    radial-gradient(circle at 78% 42%, #fff 0 0.8px, transparent 1.6px),
+    radial-gradient(circle at 86% 21%, rgb(255 255 255 / 0.7) 0 0.5px, transparent 1.1px),
+    radial-gradient(circle at 93% 8%, rgb(255 255 255 / 0.85) 0 0.6px, transparent 1.3px),
+    radial-gradient(circle at 12% 56%, rgb(255 255 255 / 0.5) 0 0.5px, transparent 1.1px),
+    radial-gradient(circle at 58% 53%, rgb(255 255 255 / 0.5) 0 0.5px, transparent 1.1px),
+    radial-gradient(circle at 90% 52%, rgb(255 255 255 / 0.45) 0 0.5px, transparent 1.1px),
+    radial-gradient(90% 55% at 50% 112%, rgb(70 110 220 / 0.35), transparent 70%),
+    linear-gradient(
+      180deg,
+      var(--clear-top) 0%,
+      #050a1f 30%,
+      #0a1538 58%,
+      #12245a 82%,
+      #1d3780 100%
+    );
+  --clear-cloud: rgb(150 170 230 / 0.1);
+
+  --haze-top: #110c05;
+  --haze: linear-gradient(
+    180deg,
+    var(--haze-top) 0%,
+    #291c0b 28%,
+    #573b13 56%,
+    #93651b 82%,
+    #bb8730 100%
+  );
+  --haze-cloud: rgb(255 196 110 / 0.13);
+  --haze-ink: #fff;
+  --haze-soft: rgb(255 255 255 / 0.82);
+  --sun-disc: #ffd58a;
+  --sun-glow: rgb(255 200 110 / 0.32);
+  --sun-height: 64%;
+
+  --storm-top: #050508;
+  --storm:
+    radial-gradient(60% 50% at 22% 42%, rgb(60 30 50 / 0.4), transparent 70%),
+    linear-gradient(
+      180deg,
+      var(--storm-top) 0%,
+      #0d0b10 26%,
+      #1c1116 50%,
+      #3a1414 68%,
+      #8a2113 84%,
+      #cf3b1a 95%,
+      #e6562a 100%
+    );
+
+  --overcast-top: #07090e;
+  --overcast: linear-gradient(
+    180deg,
+    var(--overcast-top) 0%,
+    #10151e 30%,
+    #1c2431 60%,
+    #2b3546 85%,
+    #3a4659 100%
+  );
+  --overcast-cloud: rgb(150 170 205 / 0.1);
+  --grain-more: 0.03;
+}

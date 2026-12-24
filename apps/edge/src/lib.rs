@@ -1,6 +1,7 @@
 //! Serves public status pages and runs the checks behind them.
 
 mod check;
+mod design;
 mod host;
 mod model;
 mod page;
@@ -39,6 +40,9 @@ async fn fetch(req: Request, env: Env, ctx: Context) -> Result<Response> {
         "/_vane/icon-degraded.svg" => return icon(Status::Degraded),
         "/_vane/icon-down.svg" => return icon(Status::Down),
         _ => {}
+    }
+    if let Some(project) = path.strip_prefix("/_vane/logo/") {
+        return logo(&req, &env, project).await;
     }
 
     let root = env.var("ROOT_DOMAIN")?.to_string();
@@ -160,6 +164,51 @@ fn html(body: String, status: u16) -> Result<Response> {
     Ok(response)
 }
 
+/// A project's picture. A page asks for it by when it was set, so its address changes whenever
+/// the picture does, and a copy asked for that way can be kept.
+async fn logo(req: &Request, env: &Env, project: &str) -> Result<Response> {
+    let named = !project.is_empty()
+        && project.len() <= 64
+        && project
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-');
+    if !named {
+        return Response::error("Not found", 404);
+    }
+    let version: Option<i64> = req
+        .url()?
+        .query_pairs()
+        .find(|(name, _)| name == "v")
+        .and_then(|(_, value)| value.parse().ok());
+    let cache = Cache::default();
+    let key = version.map(|version| format!("https://cache.vane/logo/{project}/{version}"));
+    if let Some(key) = &key
+        && let Some(kept) = cache.get(key, false).await.unwrap_or_default()
+    {
+        return Ok(kept);
+    }
+    let Some(found) = store::logo(&env.d1("DB")?, project).await? else {
+        return Response::error("Not found", 404);
+    };
+    // Only what the dashboard stores: a picture a browser draws and never runs.
+    let kind = match found.kind.as_str() {
+        "image/png" => "image/png",
+        "image/webp" => "image/webp",
+        _ => return Response::error("Not found", 404),
+    };
+    let mut response = asset(Response::from_bytes(found.image)?, kind)?;
+    match key {
+        Some(key) if found.logo_at == version => {
+            if let Err(error) = cache.put(&key, response.cloned()?).await {
+                console_error!("could not cache {key}: {error}");
+            }
+        }
+        // Asked for by any other time, it is not kept: that time may be the next picture's.
+        _ => response.headers_mut().set("cache-control", "no-store")?,
+    }
+    Ok(response)
+}
+
 /// What a page asks for besides its own HTML: the fonts, and the cloud and grain of its sky.
 fn file(path: &str) -> Option<(&'static [u8], &'static str)> {
     macro_rules! from_ui {
@@ -179,6 +228,10 @@ fn file(path: &str) -> Option<(&'static [u8], &'static str)> {
         "sky-storm-dusk.webp" => (from_ui!("sky-storm-dusk.webp"), "image/webp"),
         "sky-overcast.webp" => (from_ui!("sky-overcast.webp"), "image/webp"),
         "sky-overcast-dusk.webp" => (from_ui!("sky-overcast-dusk.webp"), "image/webp"),
+        "cloud-clear.webp" => (from_ui!("cloud-clear.webp"), "image/webp"),
+        "cloud-haze.webp" => (from_ui!("cloud-haze.webp"), "image/webp"),
+        "cloud-storm.webp" => (from_ui!("cloud-storm.webp"), "image/webp"),
+        "cloud-overcast.webp" => (from_ui!("cloud-overcast.webp"), "image/webp"),
         _ => return None,
     })
 }
@@ -190,6 +243,7 @@ fn icon(status: Status) -> Result<Response> {
 fn asset(mut response: Response, content_type: &str) -> Result<Response> {
     let headers = response.headers_mut();
     headers.set("content-type", content_type)?;
+    headers.set("x-content-type-options", "nosniff")?;
     headers.set("cache-control", "public, max-age=604800")?;
     Ok(response)
 }

@@ -16,6 +16,14 @@ export type Project = {
   domain_id: string | null;
   domain_status: DomainStatus | null;
   domain_at: number | null;
+  /** A line about the project, under its name on the status page. */
+  description: string | null;
+  /** Where the project itself lives. */
+  link: string | null;
+  /** The design its status page wears. Without one it is the first, Meridian. */
+  design: Design | null;
+  /** When its picture was last set. The picture is in `logos`, and the edge worker serves it. */
+  logo_at: number | null;
   created_at: number;
 };
 
@@ -41,3 +49,38 @@ export type Day = {
 
 /** Days shown on a status page. The edge worker uses the same number. */
 export const HISTORY_DAYS = 90;
+
+/**
+ * The designs a status page can choose instead of the one it starts with, in the order the
+ * dashboard shows them. Each is a stylesheet in packages/ui/src/styles/designs, and the edge
+ * worker has the same list.
+ */
+export const DESIGNS = [
+  "daybreak",
+  "morning",
+  "afterglow",
+  "blue-hour",
+  "polar",
+  "lagoon",
+  "harbour",
+  "alpine",
+  "pearl",
+  "midnight",
+  "aurora",
+  "stratosphere",
+  "noctilucent",
+  "radar",
+  "blueprint",
+  "isobar",
+  "almanac",
+  "field",
+  "bare",
+] as const;
+
+export type Design = (typeof DESIGNS)[number];
+
+/** What a design is called. The one every page starts with has no key. */
+export function designName(design: Design | null): string {
+  if (!design) return "Meridian";
+  return design[0]?.toUpperCase() + design.slice(1).replace("-", " ");
+}

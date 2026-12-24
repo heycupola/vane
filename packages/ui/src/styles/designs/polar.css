@@ -1,0 +1,43 @@
+/*
+ * Polar: the white sky of the far north, with a low sun that does not set. Bright enough for ink.
+ */
+[data-design="polar"] {
+  --up: #0b6f96;
+  --clear-top: #bfdcea;
+  --clear:
+    radial-gradient(120% 60% at 50% 110%, #fff, transparent 70%),
+    linear-gradient(
+      180deg,
+      var(--clear-top) 0%,
+      #d3e8f1 34%,
+      #e4f1f6 62%,
+      #f1f8fa 86%,
+      #fbfdfd 100%
+    );
+  --clear-cloud: rgb(120 165 190 / 0.22);
+  --clear-ink: #0b2233;
+  --clear-soft: rgb(11 34 51 / 0.78);
+  --clear-disc: #fff;
+  --clear-glow: rgb(255 255 255 / 0.85);
+}
+@media (prefers-color-scheme: dark) {
+  [data-design="polar"] {
+    --up: #5cc8e8;
+    --clear-top: #04121d;
+    --clear:
+      radial-gradient(120% 45% at 50% 112%, rgb(150 225 220 / 0.6), transparent 70%),
+      linear-gradient(
+        180deg,
+        var(--clear-top) 0%,
+        #07263a 34%,
+        #0c405a 62%,
+        #166179 86%,
+        #2c8a96 100%
+      );
+    --clear-cloud: rgb(170 230 240 / 0.2);
+    --clear-ink: #fff;
+    --clear-soft: rgb(255 255 255 / 0.8);
+    --clear-disc: #eaf6f8;
+    --clear-glow: rgb(190 235 240 / 0.25);
+  }
+}

@@ -527,7 +527,8 @@
   .services article,
   .services > form,
   .domain > .row,
-  .domain > form {
+  .domain > form,
+  .profile > form:first-of-type {
     border-bottom: 1px solid var(--line);
   }
   .projects {
@@ -565,6 +566,93 @@
   }
   .record dd {
     overflow-wrap: anywhere;
+  }
+
+  /* What the status page says about the project. The picture is the size it is shown at there. */
+  .profile {
+    --cols: 2.5rem minmax(0, 1.6fr) minmax(0, 1fr) auto;
+  }
+  .profile .row {
+    column-gap: 0.75rem;
+  }
+  .picture {
+    display: grid;
+    width: 2.5rem;
+    height: 2.5rem;
+    place-items: center;
+    overflow: hidden;
+    border: 1px dashed var(--none);
+    border-radius: 2px;
+    color: var(--soft);
+    font-size: 1.125rem;
+    cursor: pointer;
+    transition:
+      border-color 0.15s,
+      color 0.15s;
+  }
+  .picture:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+  .picture:has(img) {
+    border: 0;
+  }
+  .picture:has(:focus-visible) {
+    outline: 2px solid var(--up);
+    outline-offset: 3px;
+  }
+  .picture img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /*
+   * The designs: each a small piece of its clear sky with the vane on it, five to a row. The
+   * one in force is the one in a frame.
+   */
+  .designs form {
+    /* The page's own ink, for the frame: inside a small sky, ink is the design's. */
+    --frame: var(--ink);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1.75rem 1.25rem;
+    padding-top: 1.5rem;
+  }
+  .designs button {
+    display: grid;
+    gap: 0.75rem;
+    color: var(--soft);
+    text-align: left;
+    transition: color 0.15s;
+  }
+  .designs button:hover,
+  .designs [aria-pressed="true"] {
+    color: var(--ink);
+  }
+  .designs .sky {
+    --U: 0.15px;
+    --sun: 0.4375rem;
+    --sun-x: 30%;
+    --sun-y: 36%;
+    --pivot-x: calc(100% - 0.75rem - 316 * var(--U));
+    --pivot-y: calc(100% - 246 * var(--U));
+    --cloud-wide: 0px;
+    display: block;
+    height: 5.5rem;
+    overflow: hidden;
+    border-radius: 2px;
+  }
+  .designs [aria-pressed="true"] .sky {
+    outline: 2px solid var(--frame);
+    outline-offset: 2px;
+  }
+  .designs .rig {
+    position: absolute;
+    right: 0.75rem;
+    bottom: calc(152 * var(--U));
+    width: calc(410 * var(--U));
+    height: calc(410 * var(--U));
   }
 
   /* Auto, or one of the three directions. The one in force is the one in a frame. */
@@ -649,6 +737,9 @@
       --cols: minmax(0, 1fr);
       row-gap: 1.25rem;
     }
+    .designs form {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
   }
   @media (max-width: 40rem) {
     .services > form .row,
@@ -656,8 +747,19 @@
       --cols: minmax(0, 1fr);
       row-gap: 0.5rem;
     }
+    .profile .row {
+      --cols: 2.5rem minmax(0, 1fr);
+      row-gap: 0.5rem;
+    }
+    .profile .row > :nth-child(n + 3) {
+      grid-column: 1 / -1;
+    }
+    .designs form {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
     .services > form .button,
     .domain > form .button,
+    .profile .button,
     .projects form .button {
       justify-self: stretch;
     }

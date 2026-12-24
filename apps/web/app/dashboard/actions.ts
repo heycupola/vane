@@ -1,7 +1,7 @@
 "use server";
 
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import type { Project } from "@repo/db";
+import { DESIGNS, type Project } from "@repo/db";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -18,6 +18,7 @@ import {
   pointsAt,
 } from "@/lib/domains";
 import { parseDomain, parseUrl, slugify, text } from "@/lib/input";
+import { PICTURE_BYTES, pictureType } from "@/lib/picture";
 import { BILLING, PLAN } from "@/lib/plan";
 import { SITE_URL } from "@/lib/site";
 
@@ -171,6 +172,61 @@ export async function deleteService(_: FormState, form: FormData): Promise<FormS
     .run();
   refresh(project);
   return null;
+}
+
+/** What the status page says about the project: a line, a link, and a picture when one is sent. */
+export async function updateProfile(_: FormState, form: FormData): Promise<FormState> {
+  const project = await ownProject(form);
+  const description = String(form.get("description") ?? "").trim();
+  if (description.length > 160) return { error: "Keep the description to 160 characters." };
+  const input = String(form.get("link") ?? "").trim();
+  const link = input && input.length <= 2048 ? parseUrl(input) : null;
+  if (input && !link) return { error: "Enter a public link, like https://acme.com." };
+
+  const statements = [
+    db()
+      .prepare("UPDATE projects SET description = ?, link = ? WHERE id = ?")
+      .bind(description || null, link, project.id),
+  ];
+  const file = form.get("picture");
+  if (file instanceof File && file.size > 0) {
+    // The dashboard draws every picture down to a small PNG or WebP before it sends it.
+    const bytes = file.size <= PICTURE_BYTES ? new Uint8Array(await file.arrayBuffer()) : null;
+    const type = bytes && pictureType(bytes);
+    if (!bytes || !type) return { error: "Choose a picture again. That one could not be kept." };
+    statements.push(
+      db()
+        .prepare(
+          `INSERT INTO logos (project_id, type, image) VALUES (?1, ?2, ?3)
+           ON CONFLICT (project_id) DO UPDATE SET type = ?2, image = ?3`,
+        )
+        .bind(project.id, type, bytes.buffer),
+      // Never the same second twice, so the picture's address changes whenever the picture does.
+      db()
+        .prepare("UPDATE projects SET logo_at = max(?, coalesce(logo_at, 0) + 1) WHERE id = ?")
+        .bind(now(), project.id),
+    );
+  }
+  await db().batch(statements);
+  refresh(project);
+  return null;
+}
+
+export async function removePicture(_: FormState, form: FormData): Promise<FormState> {
+  const project = await ownProject(form);
+  await db().batch([
+    db().prepare("DELETE FROM logos WHERE project_id = ?").bind(project.id),
+    db().prepare("UPDATE projects SET logo_at = NULL WHERE id = ?").bind(project.id),
+  ]);
+  refresh(project);
+  return null;
+}
+
+export async function setDesign(form: FormData): Promise<void> {
+  const project = await ownProject(form);
+  const design = DESIGNS.find((key) => key === form.get("design")) ?? null;
+  await db().prepare("UPDATE projects SET design = ? WHERE id = ?").bind(design, project.id).run();
+  refresh(project);
 }
 
 export async function connectDomain(_: FormState, form: FormData): Promise<FormState> {

@@ -38,7 +38,8 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+/* Written in the ground's colour: a design may make --up anything that stands out from it. */
 ::selection {
   background: var(--up);
-  color: #fff;
+  color: var(--ground);
 }

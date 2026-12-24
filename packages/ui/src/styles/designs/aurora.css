@@ -1,0 +1,77 @@
+/* Aurora: the northern lights. Green curtains under a violet edge, and red ones in a storm. */
+[data-design="aurora"] {
+  color-scheme: dark;
+  --ground: #050b0d;
+  --raised: #0a1316;
+  --ink: #e6f2ef;
+  --soft: #86999b;
+  --line: #15252a;
+  --up: #4fe0a0;
+  --degraded: #f0b548;
+  --down: #ff6b4f;
+  --none: #4d6266;
+
+  --clear-top: #030711;
+  --clear:
+    radial-gradient(circle at 9% 12%, #fff 0 0.6px, transparent 1.3px),
+    radial-gradient(circle at 29% 7%, rgb(255 255 255 / 0.7) 0 0.5px, transparent 1.1px),
+    radial-gradient(circle at 46% 16%, rgb(255 255 255 / 0.8) 0 0.5px, transparent 1.1px),
+    radial-gradient(circle at 67% 6%, #fff 0 0.7px, transparent 1.4px),
+    radial-gradient(circle at 84% 15%, rgb(255 255 255 / 0.6) 0 0.5px, transparent 1.1px),
+    radial-gradient(circle at 95% 30%, rgb(255 255 255 / 0.5) 0 0.5px, transparent 1.1px),
+    radial-gradient(55% 75% at 20% 78%, rgb(40 230 150 / 0.42), transparent 70%),
+    radial-gradient(45% 85% at 60% 62%, rgb(60 220 170 / 0.26), transparent 70%),
+    radial-gradient(38% 60% at 90% 84%, rgb(130 90 255 / 0.32), transparent 70%),
+    linear-gradient(
+      180deg,
+      var(--clear-top) 0%,
+      #061223 30%,
+      #08202e 60%,
+      #0b3038 85%,
+      #0e3f40 100%
+    );
+  --clear-cloud: linear-gradient(
+    180deg,
+    rgb(170 110 255 / 0.5) 0%,
+    rgb(80 240 170 / 0.55) 42%,
+    rgb(60 230 150 / 0.45) 100%
+  );
+
+  --haze-top: #0d0903;
+  --haze:
+    radial-gradient(55% 75% at 20% 78%, rgb(255 180 60 / 0.36), transparent 70%),
+    radial-gradient(45% 85% at 62% 62%, rgb(240 150 40 / 0.24), transparent 70%),
+    linear-gradient(180deg, var(--haze-top) 0%, #1f1508 32%, #3b280d 62%, #5c3f12 86%, #7a5518 100%);
+  --haze-cloud: linear-gradient(180deg, rgb(255 130 90 / 0.3) 0%, rgb(255 205 120 / 0.34) 60%);
+  --haze-ink: #fff;
+  --haze-soft: rgb(255 255 255 / 0.82);
+  --sun-disc: #ffe2a8;
+  --sun-glow: rgb(255 200 110 / 0.28);
+  --sun-height: 64%;
+
+  --storm-top: #060406;
+  --storm:
+    radial-gradient(55% 80% at 22% 76%, rgb(255 60 50 / 0.4), transparent 70%),
+    radial-gradient(45% 85% at 64% 62%, rgb(220 40 90 / 0.28), transparent 70%),
+    linear-gradient(
+      180deg,
+      var(--storm-top) 0%,
+      #130a10 30%,
+      #260d14 58%,
+      #47121a 84%,
+      #6b1a1c 100%
+    );
+  --storm-cloud: rgb(4 3 6 / 0.8);
+
+  --overcast-top: #070a0d;
+  --overcast: linear-gradient(
+    180deg,
+    var(--overcast-top) 0%,
+    #0f161b 30%,
+    #19242a 60%,
+    #25343a 85%,
+    #32444a 100%
+  );
+  --overcast-cloud: rgb(150 190 195 / 0.1);
+  --grain-more: 0.03;
+}

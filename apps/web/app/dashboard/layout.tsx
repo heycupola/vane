@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { getPlan } from "@/lib/billing";
 import { BILLING } from "@/lib/plan";
 import { openBilling } from "./actions";
+import "@repo/ui/designs.css";
 
 export const metadata: Metadata = {
   title: "Projects",

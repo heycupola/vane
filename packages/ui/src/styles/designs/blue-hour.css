@@ -1,0 +1,38 @@
+/* Blue hour: after the sun and before the night, when everything is one deep blue. */
+[data-design="blue-hour"] {
+  --up: #2a45d0;
+  --clear-top: #0a1569;
+  --clear:
+    radial-gradient(1.5px 1.5px at 23% 17%, #fff 45%, transparent),
+    radial-gradient(1px 1px at 61% 9%, rgb(255 255 255 / 0.8) 45%, transparent),
+    radial-gradient(100% 55% at 50% 110%, rgb(150 175 255 / 0.5), transparent 70%),
+    linear-gradient(
+      180deg,
+      var(--clear-top) 0%,
+      #1529a0 30%,
+      #2543cc 58%,
+      #4467e0 82%,
+      #7594ee 100%
+    );
+  --clear-cloud: rgb(190 205 255 / 0.3);
+}
+@media (prefers-color-scheme: dark) {
+  [data-design="blue-hour"] {
+    --up: #8098ff;
+    --clear-top: #030622;
+    --clear:
+      radial-gradient(1.5px 1.5px at 23% 17%, #fff 45%, transparent),
+      radial-gradient(1px 1px at 61% 9%, rgb(255 255 255 / 0.8) 45%, transparent),
+      radial-gradient(1px 1px at 44% 31%, rgb(255 255 255 / 0.6) 45%, transparent),
+      radial-gradient(100% 50% at 50% 110%, rgb(90 120 255 / 0.4), transparent 70%),
+      linear-gradient(
+        180deg,
+        var(--clear-top) 0%,
+        #081048 30%,
+        #101f7e 58%,
+        #1d36b4 84%,
+        #3554d8 100%
+      );
+    --clear-cloud: rgb(150 170 255 / 0.18);
+  }
+}

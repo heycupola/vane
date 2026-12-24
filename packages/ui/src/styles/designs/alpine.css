@@ -1,0 +1,33 @@
+/* Alpine: thin air. Nearly indigo overhead, white at the horizon, and the moon out by day. */
+[data-design="alpine"] {
+  --up: #0d47b8;
+  --clear-top: #041558;
+  --clear: linear-gradient(
+    180deg,
+    var(--clear-top) 0%,
+    #0a3394 34%,
+    #1657c0 62%,
+    #2d72d4 84%,
+    #5a9ae6 94%,
+    #c4dcf8 100%
+  );
+  --clear-cloud: rgb(255 255 255 / 0.35);
+  --clear-disc: rgb(255 255 255 / 0.5);
+}
+@media (prefers-color-scheme: dark) {
+  [data-design="alpine"] {
+    --up: #6aa8ff;
+    --clear-top: #02061c;
+    --clear: linear-gradient(
+      180deg,
+      var(--clear-top) 0%,
+      #051240 34%,
+      #0a2878 64%,
+      #1a4cb0 88%,
+      #6a9fe8 100%
+    );
+    --clear-cloud: rgb(200 220 255 / 0.18);
+    --clear-disc: rgb(235 242 255 / 0.85);
+    --clear-glow: rgb(150 180 255 / 0.16);
+  }
+}
