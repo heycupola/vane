@@ -1,0 +1,60 @@
+/*
+ * Isobar: the sky as a weather chart. Lines of equal pressure, wide apart in fair weather and
+ * crowding round the vane in a storm.
+ */
+[data-design="isobar"] {
+  --up: #1f55bd;
+  --clear-top: #e2eaf5;
+  --clear-ink: #0c1830;
+  --clear-soft: rgb(12 24 48 / 0.78);
+  --haze-top: #f0d99c;
+  --storm-top: #f2c3b6;
+  --storm-ink: #2a0a06;
+  --storm-soft: rgb(42 10 6 / 0.8);
+  --overcast-top: #dde1e8;
+  --overcast-ink: #171e2b;
+  --overcast-soft: rgb(23 30 43 / 0.78);
+  --sun-disc: #fff8e2;
+  --sun-glow: transparent;
+  --cloud: none;
+  --grain-more: -1;
+}
+@media (prefers-color-scheme: dark) {
+  [data-design="isobar"] {
+    --up: #7aa9ff;
+    --clear-top: #0a1834;
+    --clear-ink: #fff;
+    --clear-soft: rgb(255 255 255 / 0.8);
+    --haze-top: #2a1e09;
+    --storm-top: #2f0d09;
+    --storm-ink: #fff;
+    --storm-soft: rgb(255 255 255 / 0.8);
+    --overcast-top: #12161e;
+    --overcast-ink: #fff;
+    --overcast-soft: rgb(255 255 255 / 0.8);
+    --sun-disc: #ffd58a;
+  }
+}
+/*
+ * Its lines are in the colour of the status, and the storm's are drawn around the pivot. Only a
+ * sky knows those.
+ */
+:is([data-design="isobar"] .sky, .sky[data-design="isobar"]) {
+  --bar: color-mix(in srgb, var(--status, var(--up)) 36%, transparent);
+  --clear:
+    repeating-radial-gradient(circle at 118% -40%, transparent 0 55px, var(--bar) 55px 56px),
+    var(--clear-top);
+  --haze:
+    repeating-radial-gradient(circle at 96% 6%, transparent 0 33px, var(--bar) 33px 34px),
+    var(--haze-top);
+  --storm:
+    repeating-radial-gradient(
+      circle at var(--pivot-x, 72%) var(--pivot-y, 100%),
+      transparent 0 17px,
+      var(--bar) 17px 18px
+    ),
+    var(--storm-top);
+  --overcast:
+    repeating-radial-gradient(circle at 118% -40%, transparent 0 55px, var(--bar) 55px 56px),
+    var(--overcast-top);
+}

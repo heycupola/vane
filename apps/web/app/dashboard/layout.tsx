@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Credit } from "@/components/credit";
 import { requireUser } from "@/lib/auth";
+import "@repo/ui/designs.css";
 
 export const metadata: Metadata = {
   title: "Projects",

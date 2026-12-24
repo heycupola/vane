@@ -1,0 +1,33 @@
+/* Lagoon: the green-blue of the tropics, lighter where it meets the water. */
+[data-design="lagoon"] {
+  --up: #087f8f;
+  --clear-top: #034a66;
+  --clear:
+    radial-gradient(90% 40% at 80% 118%, rgb(150 255 225 / 0.4), transparent 70%),
+    linear-gradient(
+      180deg,
+      var(--clear-top) 0%,
+      #04587a 30%,
+      #066f86 58%,
+      #088a93 84%,
+      #17a59e 100%
+    );
+  --clear-cloud: rgb(220 255 245 / 0.32);
+}
+@media (prefers-color-scheme: dark) {
+  [data-design="lagoon"] {
+    --up: #45d6d2;
+    --clear-top: #011820;
+    --clear:
+      radial-gradient(90% 50% at 80% 108%, rgb(90 230 200 / 0.3), transparent 70%),
+      linear-gradient(
+        180deg,
+        var(--clear-top) 0%,
+        #03313f 30%,
+        #065062 58%,
+        #0a7584 84%,
+        #149c9c 100%
+      );
+    --clear-cloud: rgb(150 240 225 / 0.2);
+  }
+}

@@ -1,0 +1,31 @@
+/* Harbour: sea air on a still day, the grey-green of deep water. */
+[data-design="harbour"] {
+  --up: #1f6f78;
+  --clear-top: #1b3944;
+  --clear:
+    radial-gradient(110% 40% at 40% 118%, rgb(205 230 220 / 0.4), transparent 70%),
+    linear-gradient(
+      180deg,
+      var(--clear-top) 0%,
+      #244a55 30%,
+      #2f5d66 58%,
+      #3d7278 84%,
+      #588b8c 100%
+    );
+  --clear-cloud: rgb(225 240 235 / 0.32);
+}
+@media (prefers-color-scheme: dark) {
+  [data-design="harbour"] {
+    --up: #6cc4c0;
+    --clear-top: #081419;
+    --clear: linear-gradient(
+      180deg,
+      var(--clear-top) 0%,
+      #0f242b 30%,
+      #17383f 58%,
+      #225058 84%,
+      #336c70 100%
+    );
+    --clear-cloud: rgb(170 210 205 / 0.16);
+  }
+}

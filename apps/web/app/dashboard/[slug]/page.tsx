@@ -1,10 +1,11 @@
-import type { Day, Override, Project, Service } from "@repo/db";
+import { type Day, DESIGNS, designName, type Override, type Project, type Service } from "@repo/db";
 import { Ticks, uptime } from "@repo/ui/components/ticks";
-import { Mark } from "@repo/ui/components/vane";
+import { Mark, Rig } from "@repo/ui/components/vane";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Band } from "@/components/band";
 import { ActionForm, SubmitButton } from "@/components/form";
+import { Picture } from "@/components/picture";
 import { requireUser } from "@/lib/auth";
 import { getProject, today } from "@/lib/db";
 import { domainTarget, pageAddress } from "@/lib/domains";
@@ -16,7 +17,10 @@ import {
   deleteProject,
   deleteService,
   removeDomain,
+  removePicture,
+  setDesign,
   setOverride,
+  updateProfile,
   updateService,
 } from "../actions";
 
@@ -35,10 +39,16 @@ export default async function ProjectPage({ params }: Props) {
   const address = pageAddress(project);
   const scheme = address.startsWith("localhost") ? "http" : "https";
   const status = overallStatus(services);
+  // A design that is no longer offered is the first one, as it is on the status page.
+  const design = DESIGNS.find((key) => key === project.design) ?? null;
+  // The picture comes from where the status page does, so this is the one its visitors see.
+  const picture = project.logo_at
+    ? `${new URL(`${scheme}://${address}`).origin}/_vane/logo/${project.id}?v=${project.logo_at}`
+    : null;
 
   return (
     <>
-      <Band status={status}>
+      <Band status={status} design={design}>
         <h1 className="display min-w-0 text-[2.75rem] wrap-anywhere">{project.name}</h1>
         <a
           href={`${scheme}://${address}`}
@@ -80,6 +90,59 @@ export default async function ProjectPage({ params }: Props) {
         </section>
 
         <Domain project={project} />
+
+        <section className="profile pt-14">
+          <h2 className="head label">Profile</h2>
+          <ActionForm action={updateProfile} hidden={{ project: project.id }} className="row">
+            <Picture src={picture} />
+            <input
+              name="description"
+              maxLength={160}
+              defaultValue={project.description ?? undefined}
+              placeholder="A line about the project"
+              aria-label="Description"
+              autoComplete="off"
+              className="field"
+            />
+            <input
+              name="link"
+              inputMode="url"
+              maxLength={2048}
+              defaultValue={project.link ?? undefined}
+              placeholder="https://acme.com"
+              aria-label="Link to the project"
+              autoComplete="off"
+              className="field font-mono text-[0.75rem]"
+            />
+            <SubmitButton className="button justify-self-end">Save</SubmitButton>
+          </ActionForm>
+          {picture && (
+            <ActionForm action={removePicture} hidden={{ project: project.id }}>
+              <SubmitButton className="quiet pt-3 text-[0.9375rem]">Remove picture</SubmitButton>
+            </ActionForm>
+          )}
+        </section>
+
+        <section className="designs pt-14">
+          <h2 className="head label">Design</h2>
+          {/* One press and it is public, like a status set by hand. */}
+          <form action={setDesign} role="group" aria-label="Design of the status page">
+            <input type="hidden" name="project" value={project.id} />
+            {[null, ...DESIGNS].map((key) => (
+              <SubmitButton
+                key={key ?? ""}
+                name="design"
+                value={key ?? ""}
+                aria-pressed={design === key}
+              >
+                <span className="sky" data-status="up" data-design={key ?? undefined}>
+                  <Rig />
+                </span>
+                <span className="label">{designName(key)}</span>
+              </SubmitButton>
+            ))}
+          </form>
+        </section>
 
         <section className="pt-16">
           <ActionForm action={deleteProject} hidden={{ project: project.id }}>

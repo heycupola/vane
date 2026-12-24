@@ -1,0 +1,59 @@
+/* Radar: the sky on a scope. Range rings around the vane, a sweep, and the weather as echoes. */
+[data-design="radar"] {
+  color-scheme: dark;
+  --ground: #050a08;
+  --raised: #0a120e;
+  --ink: #dcf3e5;
+  --soft: #7d9a8a;
+  --line: #14261c;
+  --up: #4ee08a;
+  --degraded: #f0b548;
+  --down: #ff6b4f;
+  --none: #5d7566;
+
+  --clear-top: #04100b;
+  --haze-top: #120d03;
+  --storm-top: #140605;
+  --overcast-top: #0a0f0d;
+  --clear-cloud: rgb(78 224 138 / 0.14);
+  --haze-cloud: rgb(240 181 72 / 0.2);
+  --storm-cloud: rgb(255 107 79 / 0.3);
+  --overcast-cloud: rgb(160 180 170 / 0.08);
+  --haze-ink: #fff;
+  --haze-soft: rgb(255 255 255 / 0.82);
+  --sun-disc: transparent;
+  --sun-glow: transparent;
+  --grain-more: 0.04;
+}
+/* Its skies are drawn around the pivot, in the colour of the status. Only a sky knows those. */
+:is([data-design="radar"] .sky, .sky[data-design="radar"]) {
+  /* Where nothing says where the vane turns, the scope is centred below the sky. */
+  --at: var(--pivot-x, 72%) var(--pivot-y, 112%);
+  /* Every fourth ring is the arc the vane turns through. */
+  --ring: calc(73 * var(--U, 0.5px));
+  --trace: color-mix(in srgb, var(--status, var(--up)) 27%, transparent);
+  --sweep: conic-gradient(
+    from 14deg at var(--at),
+    transparent 0deg,
+    var(--trace) 46deg,
+    transparent 46.2deg
+  );
+  --scope:
+    repeating-conic-gradient(
+      from -0.1deg at var(--at),
+      var(--trace) 0 0.2deg,
+      transparent 0.2deg 30deg
+    ),
+    repeating-radial-gradient(
+      circle at var(--at),
+      transparent 0 calc(var(--ring) - 1px),
+      var(--trace) calc(var(--ring) - 1px) var(--ring)
+    );
+  --clear:
+    var(--sweep), var(--scope), radial-gradient(circle at var(--at), #0b2a1b, var(--clear-top) 70%);
+  --haze:
+    var(--sweep), var(--scope), radial-gradient(circle at var(--at), #33250a, var(--haze-top) 70%);
+  /* In a storm the sweep has stopped. */
+  --storm: var(--scope), radial-gradient(circle at var(--at), #40120c, var(--storm-top) 70%);
+  --overcast: var(--scope), radial-gradient(circle at var(--at), #18211d, var(--overcast-top) 70%);
+}

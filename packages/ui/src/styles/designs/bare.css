@@ -1,0 +1,39 @@
+/*
+ * Bare: no sky. One sheet, a line where the horizon was, and colour kept for when something is
+ * wrong.
+ */
+[data-design="bare"] {
+  --up: #0a1120;
+  --clear-top: #f3f5f8;
+  --clear: linear-gradient(0deg, #d5dae2 1px, transparent 1px), var(--clear-top);
+  --clear-ink: #0a1120;
+  --clear-soft: #566072;
+  --haze-top: #f0bc50;
+  --haze: var(--haze-top);
+  --storm-top: #c12a14;
+  --storm: var(--storm-top);
+  --storm-soft: rgb(255 255 255 / 0.9);
+  --overcast-top: #e3e7ed;
+  --overcast: linear-gradient(0deg, #d5dae2 1px, transparent 1px), var(--overcast-top);
+  --overcast-ink: #0a1120;
+  --overcast-soft: #566072;
+  --sun-disc: transparent;
+  --sun-glow: transparent;
+  --cloud: none;
+  --grain-more: -1;
+}
+@media (prefers-color-scheme: dark) {
+  [data-design="bare"] {
+    --up: #e9eef6;
+    --clear-top: #080c14;
+    --clear: linear-gradient(0deg, #1d2533 1px, transparent 1px), var(--clear-top);
+    --clear-ink: #e9eef6;
+    --clear-soft: #8c97a9;
+    --haze-top: #84570a;
+    --storm-top: #b32a16;
+    --overcast-top: #10151f;
+    --overcast: linear-gradient(0deg, #1d2533 1px, transparent 1px), var(--overcast-top);
+    --overcast-ink: #e9eef6;
+    --overcast-soft: #8c97a9;
+  }
+}

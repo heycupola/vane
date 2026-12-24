@@ -3,7 +3,8 @@
 use std::fmt::Write;
 use std::sync::LazyLock;
 
-use crate::model::{Day, HISTORY_DAYS, Incident, Page, Service, Status};
+use crate::design::{self, Design};
+use crate::model::{Day, HISTORY_DAYS, Incident, Page, Project, Service, Status};
 
 /// tokens.css names its pictures by file; here they are served from `/_vane/`.
 static STYLES: LazyLock<String> = LazyLock::new(|| {
@@ -42,7 +43,7 @@ pub fn status_page(page: &Page, now: i64) -> String {
     let (status, headline) = headline(&page.services);
     let today = now.div_euclid(86_400);
 
-    let mut bar = format!("<p class=sp-name>{name}</p>");
+    let mut bar = identity(&page.project, &name);
     if let Some(at) = page.checked_at {
         let _ = write!(bar, "<p class=data>Last checked {}</p>", date_time(at));
     }
@@ -70,12 +71,13 @@ pub fn status_page(page: &Page, now: i64) -> String {
     }
     body.push_str("</main>");
 
-    document(&format!("{name} status"), headline, status, &body)
+    let design = design::find(page.project.design.as_deref());
+    document(&format!("{name} status"), headline, status, design, &body)
 }
 
 pub fn message_page(title: &str, text: &str) -> String {
     let body = head(Status::Unknown, "", title, text);
-    document(title, text, Status::Unknown, &body)
+    document(title, text, Status::Unknown, None, &body)
 }
 
 /// The vane on its sky as a favicon, turned to the status. Keep in step with tokens.css.
@@ -98,6 +100,44 @@ pub fn icon(status: Status) -> String {
     )
 }
 
+/// Whose page it is: its picture, its name, a line about it and the way to it. `name` must
+/// already be safe to put in HTML.
+fn identity(project: &Project, name: &str) -> String {
+    let mut out = String::from("<div class=sp-id>");
+    if let Some(at) = project.logo_at {
+        let _ = write!(
+            out,
+            "<img class=sp-logo src=\"/_vane/logo/{}?v={at}\" alt=\"\" width=40 height=40>",
+            escape(&project.id),
+        );
+    }
+    let _ = write!(out, "<div><p class=sp-name>{name}</p>");
+    if let Some(about) = project.description.as_deref().map(str::trim)
+        && !about.is_empty()
+    {
+        let _ = write!(out, "<p class=sp-about>{}</p>", escape(about));
+    }
+    if let Some((href, shown)) = project.link.as_deref().and_then(link) {
+        let _ = write!(
+            out,
+            "<a class=\"sp-link data\" href=\"{}\" rel=nofollow>{}</a>",
+            escape(href),
+            escape(shown),
+        );
+    }
+    out.push_str("</div></div>");
+    out
+}
+
+/// A link and how it reads on the page: without its scheme. Anything but the web is no link.
+fn link(url: &str) -> Option<(&str, &str)> {
+    let rest = url
+        .strip_prefix("https://")
+        .or_else(|| url.strip_prefix("http://"))?;
+    let shown = rest.strip_suffix('/').unwrap_or(rest);
+    (!shown.is_empty()).then_some((url, shown))
+}
+
 /// The top of a page: the sky for the status, with the vane and the headline on it.
 /// `bar`, `headline` and `note` must already be safe to put in HTML.
 fn head(status: Status, bar: &str, headline: &str, note: &str) -> String {
@@ -116,16 +156,30 @@ fn head(status: Status, bar: &str, headline: &str, note: &str) -> String {
 }
 
 /// `title`, `description` and `body` must already be safe to put in HTML.
-fn document(title: &str, description: &str, status: Status, body: &str) -> String {
+fn document(
+    title: &str,
+    description: &str,
+    status: Status,
+    design: Option<&Design>,
+    body: &str,
+) -> String {
     // The top of each sky by day and after dark, for the browser's own frame.
-    let (icon, day, dusk) = match status {
-        Status::Up => ("icon", "#093c8e", "#030817"),
-        Status::Degraded => ("icon-degraded", "#cf9f4b", "#110c05"),
-        Status::Down => ("icon-down", "#0f1015", "#050508"),
-        Status::Unknown => ("icon", "#4d596c", "#07090e"),
+    let (icon, sky, day, dusk) = match status {
+        Status::Up => ("icon", "clear", "#093c8e", "#030817"),
+        Status::Degraded => ("icon-degraded", "haze", "#cf9f4b", "#110c05"),
+        Status::Down => ("icon-down", "storm", "#0f1015", "#050508"),
+        Status::Unknown => ("icon", "overcast", "#4d596c", "#07090e"),
+    };
+    // A design that has its own sky for this weather has its own top of it.
+    let (day, dusk) = design
+        .and_then(|design| design.top(sky))
+        .unwrap_or((day, dusk));
+    let (wears, styles) = match design {
+        Some(Design { key, css }) => (format!(" data-design={key}"), *css),
+        None => (String::new(), ""),
     };
     format!(
-        "<!doctype html><html lang=en><head><meta charset=utf-8>\
+        "<!doctype html><html lang=en{wears}><head><meta charset=utf-8>\
          <meta name=viewport content=\"width=device-width,initial-scale=1\">\
          <title>{title}</title><meta name=description content=\"{description}\">\
          <meta name=theme-color content=\"{day}\" media=\"(prefers-color-scheme: light)\">\
@@ -133,7 +187,7 @@ fn document(title: &str, description: &str, status: Status, body: &str) -> Strin
          <link rel=icon href=/_vane/{icon}.svg type=image/svg+xml>\
          <link rel=preload href=/_vane/host-grotesk.woff2 as=font type=font/woff2 crossorigin>\
          <link rel=preload href=/_vane/azeret-mono.woff2 as=font type=font/woff2 crossorigin>\
-         <style>{}</style></head><body>{body}\
+         <style>{}{styles}</style></head><body>{body}\
          <footer class=\"sp-wrap sp-foot\">Powered by {LOCKUP}</footer></body></html>",
         *STYLES
     )
@@ -296,7 +350,6 @@ fn month_day(day: i64) -> (usize, i64) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::Project;
 
     const NOW: i64 = 1_798_034_400; // Dec 23, 2026, 14:00 UTC
 
@@ -314,6 +367,10 @@ mod tests {
             project: Project {
                 id: "p".into(),
                 name: "Acme <script>".into(),
+                description: None,
+                link: None,
+                design: None,
+                logo_at: None,
             },
             services,
             days: vec![],
@@ -397,6 +454,87 @@ mod tests {
     fn pictures_are_served_from_the_page_itself() {
         let html = message_page("Page not found", "");
         assert!(html.contains("url(\"/_vane/sky-overcast.webp\")"));
+        assert!(html.contains("url(\"/_vane/cloud-overcast.webp\")"));
         assert!(!html.contains("../assets/"));
+    }
+
+    #[test]
+    fn a_page_says_whose_it_is() {
+        let mut page = page(vec![service("API", Status::Up, None)]);
+        let plain = status_page(&page, NOW);
+        assert!(plain.contains(
+            "<div class=sp-id><div><p class=sp-name>Acme &lt;script&gt;</p></div></div>"
+        ));
+        assert!(!plain.contains("<img"));
+
+        page.project.id = "7f\"><script>".into();
+        page.project.logo_at = Some(1_700_000_000);
+        page.project.description = Some("  Rockets <b>& more</b>  ".into());
+        page.project.link = Some("https://acme.com/?a=\"><script>".into());
+        let html = status_page(&page, NOW);
+        assert!(!html.contains("<script>"));
+        assert!(!html.contains("<b>"));
+        assert!(html.contains(
+            "<img class=sp-logo src=\"/_vane/logo/7f&quot;&gt;&lt;script&gt;?v=1700000000\" alt=\"\""
+        ));
+        assert!(html.contains("<p class=sp-about>Rockets &lt;b&gt;&amp; more&lt;/b&gt;</p>"));
+        assert!(html.contains(
+            "href=\"https://acme.com/?a=&quot;&gt;&lt;script&gt;\" rel=nofollow>acme.com/?a=&quot;&gt;&lt;script&gt;</a>"
+        ));
+    }
+
+    #[test]
+    fn only_the_web_is_linked() {
+        assert_eq!(
+            link("https://acme.com/"),
+            Some(("https://acme.com/", "acme.com"))
+        );
+        assert_eq!(
+            link("http://acme.com/docs/"),
+            Some(("http://acme.com/docs/", "acme.com/docs"))
+        );
+        for url in [
+            "javascript:alert(1)",
+            "data:text/html,x",
+            "//acme.com",
+            "https://",
+            "",
+        ] {
+            assert_eq!(link(url), None);
+        }
+        let mut page = page(vec![]);
+        page.project.link = Some("javascript:alert(1)".into());
+        page.project.description = Some("   ".into());
+        let html = status_page(&page, NOW);
+        assert!(!html.contains("sp-link\""));
+        assert!(!html.contains("<p class=sp-about>"));
+    }
+
+    #[test]
+    fn a_page_wears_the_design_its_project_chose() {
+        let mut page = page(vec![service("API", Status::Up, None)]);
+        let plain = status_page(&page, NOW);
+        assert!(plain.contains("<html lang=en><head>"));
+        assert!(plain.contains("content=\"#093c8e\" media=\"(prefers-color-scheme: light)\""));
+        assert!(!plain.contains("[data-design=\""));
+
+        page.project.design = Some("daybreak".into());
+        let html = status_page(&page, NOW);
+        assert!(html.contains("<html lang=en data-design=daybreak><head>"));
+        assert!(html.contains("[data-design=\"daybreak\"] {"));
+        assert!(!html.contains("[data-design=\"midnight\"]"));
+        assert!(html.contains("content=\"#aebdee\" media=\"(prefers-color-scheme: light)\""));
+        assert!(html.contains("content=\"#070b22\" media=\"(prefers-color-scheme: dark)\""));
+
+        // Daybreak has no storm of its own, so the frame keeps the colour of the storm it shares.
+        page.services = vec![service("API", Status::Down, None)];
+        let storm = status_page(&page, NOW);
+        assert!(storm.contains("content=\"#0f1015\" media=\"(prefers-color-scheme: light)\""));
+
+        // A design that was taken away, or never was one, is the first design.
+        page.project.design = Some("\"><script>".into());
+        let unknown = status_page(&page, NOW);
+        assert!(unknown.contains("<html lang=en><head>"));
+        assert!(!unknown.contains("<script>"));
     }
 }

@@ -2,7 +2,7 @@ use worker::{D1Database, D1PreparedStatement, D1Type, Result};
 
 use crate::check::{Check, Checked};
 use crate::host::Target;
-use crate::model::{HISTORY_DAYS, Page, Project, Status};
+use crate::model::{HISTORY_DAYS, Logo, Page, Project, Status};
 
 #[derive(serde::Deserialize)]
 struct Heartbeat {
@@ -15,15 +15,14 @@ fn int(value: i64) -> D1Type<'static> {
 }
 
 pub async fn page(db: &D1Database, target: &Target, now: i64) -> Result<Option<Page>> {
-    let (sql, key) = match target {
-        Target::Slug(slug) => ("SELECT id, name FROM projects WHERE slug = ?", slug),
-        Target::Domain(domain) => (
-            "SELECT id, name FROM projects WHERE domain = ? AND domain_status = 'active'",
-            domain,
-        ),
+    let (named, key) = match target {
+        Target::Slug(slug) => ("slug = ?", slug),
+        Target::Domain(domain) => ("domain = ? AND domain_status = 'active'", domain),
     };
     let Some(project) = db
-        .prepare(sql)
+        .prepare(format!(
+            "SELECT id, name, description, link, design, logo_at FROM projects WHERE {named}"
+        ))
         .bind_refs(&D1Type::Text(key))?
         .first::<Project>(None)
         .await?
@@ -69,6 +68,17 @@ pub async fn page(db: &D1Database, target: &Target, now: i64) -> Result<Option<P
             .and_then(|row| row.checked_at),
         project,
     }))
+}
+
+pub async fn logo(db: &D1Database, project: &str) -> Result<Option<Logo>> {
+    db.prepare(
+        "SELECT logos.type, logos.image, projects.logo_at
+         FROM logos JOIN projects ON projects.id = logos.project_id
+         WHERE logos.project_id = ?",
+    )
+    .bind_refs(&D1Type::Text(project))?
+    .first(None)
+    .await
 }
 
 pub async fn checks(db: &D1Database) -> Result<Vec<Check>> {

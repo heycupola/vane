@@ -1,0 +1,64 @@
+/*
+ * Field: grass in the wind. It stands when the air is still, leans when it is not, and lies flat
+ * in a storm.
+ */
+[data-design="field"] {
+  --up: #156b3f;
+  --blade: rgb(255 255 255 / 0.4);
+  --straw: rgb(70 44 0 / 0.42);
+  --clear-top: #156b3f;
+  --clear:
+    linear-gradient(180deg, var(--clear-top) 0% 44%, transparent 100%),
+    radial-gradient(circle, transparent 0 6.5px, var(--clear-top) 7px) 50% 100% / 22px 22px,
+    linear-gradient(
+        90deg,
+        transparent calc(50% - 0.75px),
+        var(--blade) calc(50% - 0.75px) calc(50% + 0.75px),
+        transparent calc(50% + 0.75px)
+      )
+      50% 100% / 22px 22px,
+    var(--clear-top);
+  --haze-top: #d2a640;
+  --haze:
+    linear-gradient(180deg, var(--haze-top) 0% 44%, transparent 100%),
+    radial-gradient(circle, transparent 0 6.5px, var(--haze-top) 7px) 50% 100% / 22px 22px,
+    linear-gradient(
+        135deg,
+        transparent calc(50% - 0.75px),
+        var(--straw) calc(50% - 0.75px) calc(50% + 0.75px),
+        transparent calc(50% + 0.75px)
+      )
+      50% 100% / 22px 22px,
+    var(--haze-top);
+  --storm-top: #ad331d;
+  --storm:
+    linear-gradient(180deg, var(--storm-top) 0% 44%, transparent 100%),
+    radial-gradient(circle, transparent 0 6.5px, var(--storm-top) 7px) 50% 100% / 22px 22px,
+    linear-gradient(
+        180deg,
+        transparent calc(50% - 0.75px),
+        var(--blade) calc(50% - 0.75px) calc(50% + 0.75px),
+        transparent calc(50% + 0.75px)
+      )
+      50% 100% / 22px 22px,
+    var(--storm-top);
+  --overcast-top: #566170;
+  --overcast:
+    linear-gradient(180deg, var(--overcast-top) 0% 44%, transparent 100%),
+    radial-gradient(circle, var(--blade) 0 1px, transparent 1.6px) 50% 100% / 22px 22px,
+    var(--overcast-top);
+  --sun-glow: transparent;
+  --cloud: none;
+  --grain-more: -1;
+}
+@media (prefers-color-scheme: dark) {
+  [data-design="field"] {
+    --up: #5fd493;
+    --blade: rgb(255 255 255 / 0.26);
+    --straw: rgb(255 226 160 / 0.3);
+    --clear-top: #0c3221;
+    --haze-top: #3d2e0d;
+    --storm-top: #40130c;
+    --overcast-top: #171c23;
+  }
+}

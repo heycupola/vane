@@ -1,0 +1,36 @@
+/*
+ * Blueprint: the sky as a drawing. A fine grid with a heavier line every fifth, on a print the
+ * colour of the weather.
+ */
+[data-design="blueprint"] {
+  --up: #1d4fb0;
+  --grid:
+    linear-gradient(0deg, rgb(255 255 255 / 0.24) 1px, transparent 1px) 50% 100% / 120px 120px,
+    linear-gradient(90deg, rgb(255 255 255 / 0.24) 1px, transparent 1px) 50% 100% / 120px 120px,
+    linear-gradient(0deg, rgb(255 255 255 / 0.1) 1px, transparent 1px) 50% 100% / 24px 24px,
+    linear-gradient(90deg, rgb(255 255 255 / 0.1) 1px, transparent 1px) 50% 100% / 24px 24px;
+  --clear-top: #1f52b6;
+  --clear: var(--grid), var(--clear-top);
+  --haze-top: #d6a444;
+  --haze: var(--grid), var(--haze-top);
+  --storm-top: #a82f1e;
+  --storm: var(--grid), var(--storm-top);
+  --overcast-top: #4d586b;
+  --overcast: var(--grid), var(--overcast-top);
+  --sun-glow: transparent;
+  --cloud: none;
+}
+@media (prefers-color-scheme: dark) {
+  [data-design="blueprint"] {
+    --up: #7aa9ff;
+    --grid:
+      linear-gradient(0deg, rgb(150 190 255 / 0.2) 1px, transparent 1px) 50% 100% / 120px 120px,
+      linear-gradient(90deg, rgb(150 190 255 / 0.2) 1px, transparent 1px) 50% 100% / 120px 120px,
+      linear-gradient(0deg, rgb(150 190 255 / 0.08) 1px, transparent 1px) 50% 100% / 24px 24px,
+      linear-gradient(90deg, rgb(150 190 255 / 0.08) 1px, transparent 1px) 50% 100% / 24px 24px;
+    --clear-top: #0b2053;
+    --haze-top: #3d2c0c;
+    --storm-top: #45120c;
+    --overcast-top: #161c27;
+  }
+}

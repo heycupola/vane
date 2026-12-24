@@ -1,4 +1,4 @@
-import type { Status } from "@repo/db";
+import type { Design, Status } from "@repo/db";
 import { Lockup } from "@repo/ui/components/vane";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -6,9 +6,18 @@ import { signOut } from "@/app/dashboard/actions";
 import { SubmitButton } from "@/components/form";
 
 /** The top of a dashboard page: a slit of the sky its status page shows, and the way around. */
-export function Band({ status, children }: { status: Status; children: ReactNode }) {
+export function Band({
+  status,
+  design,
+  children,
+}: {
+  status: Status;
+  /** The design of the project the page is about. */
+  design?: Design | null;
+  children: ReactNode;
+}) {
   return (
-    <header className="sky band" data-status={status}>
+    <header className="sky band" data-status={status} data-design={design ?? undefined}>
       <div className="sp-wrap">
         <nav className="flex items-center justify-between gap-6 pt-5">
           <Link href="/dashboard" aria-label="Vane">

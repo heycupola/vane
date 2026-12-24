@@ -1,0 +1,37 @@
+/* Daybreak: the first light, rose and peach low in a pale sky. Bright enough for ink. */
+[data-design="daybreak"] {
+  --up: #4651c9;
+  --clear-top: #aebdee;
+  --clear:
+    radial-gradient(70% 45% at 30% 104%, rgb(255 238 204 / 0.9), transparent 72%),
+    linear-gradient(
+      180deg,
+      var(--clear-top) 0%,
+      #c9c8ee 28%,
+      #e6cfe4 54%,
+      #f6d6d0 78%,
+      #fde3c4 100%
+    );
+  --clear-cloud: rgb(255 255 255 / 0.6);
+  --clear-ink: #1d1b3a;
+  --clear-soft: rgb(29 27 58 / 0.78);
+}
+@media (prefers-color-scheme: dark) {
+  [data-design="daybreak"] {
+    --up: #98a4ff;
+    --clear-top: #070b22;
+    --clear:
+      radial-gradient(70% 40% at 30% 106%, rgb(255 150 140 / 0.45), transparent 70%),
+      linear-gradient(
+        180deg,
+        var(--clear-top) 0%,
+        #131a47 30%,
+        #2b2866 58%,
+        #5a3a80 82%,
+        #9a5486 100%
+      );
+    --clear-cloud: rgb(255 170 190 / 0.3);
+    --clear-ink: #fff;
+    --clear-soft: rgb(255 255 255 / 0.8);
+  }
+}
