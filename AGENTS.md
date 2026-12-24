@@ -17,14 +17,14 @@ Minimal status pages on Cloudflare. `README.md` has the layout and the commands.
 
 ## Interface
 
-From [How to unslop your UI](https://x.com/gkurttech/status/2136014514784989589). Check every screen you touch against these.
+From [How to unslop your UI](https://x.com/gkurttech/status/2136014514784989589). Check every screen you touch against these. The landing page stays as it is.
 
 1. No coloured left borders.
 2. Delete text that repeats the label, the button or the heading next to it.
 3. Never open a dialog from a dialog.
 4. Write plain copy: name the thing, not the feeling. No slogans, no jokes on buttons.
 5. When a screen is done, look at it again and delete more: greetings, counters, filters and columns nobody acts on.
-6. Badges are for exceptions. What is up shows its mark alone; words are for what is not.
+6. Badges are for exceptions. What is up says so quietly; what is not is the loudest thing in its row.
 7. Nothing moves when a picture, a font or a pointer arrives. Give pictures their size.
 8. When a row leads somewhere, the whole row is the target.
 9. Before you design a flow, look at how real products do it.

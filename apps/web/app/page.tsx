@@ -1,4 +1,4 @@
-import { DESIGNS, HISTORY_DAYS } from "@repo/db";
+import { HISTORY_DAYS } from "@repo/db";
 import { Lockup, Rig } from "@repo/ui/components/vane";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -15,11 +15,12 @@ const STOPS = [
   ["down", "Down"],
 ] as const;
 
-const FACTS = [
-  ["Checks", "Once a minute"],
-  ["History", `${HISTORY_DAYS} days of uptime and incidents`],
-  ["Address", "Your own domain, or one of ours"],
-  ["Look", `${DESIGNS.length + 1} designs`],
+/** All there is to know about a page, as four readings. */
+const READINGS = [
+  ["Between checks", "1", "min"],
+  ["History", String(HISTORY_DAYS), "days"],
+  ["Your own domain", "1", "CNAME"],
+  ["JavaScript", "0", "kB"],
 ] as const;
 
 /** What Vane is, for search engines: the name to show for the site, and the product itself. */
@@ -96,21 +97,28 @@ export default function Home() {
         </div>
 
         <section className="plate">
-          <h2 className="sp-wrap display">The sky shows the status</h2>
+          <h2 className="sp-wrap display">Read it from across the room.</h2>
           <Skies />
         </section>
 
         <section className="plate sp-wrap">
-          <h2 className="display">What you get</h2>
-          <dl className="facts">
-            {FACTS.map(([label, value]) => (
+          <h2 className="display">The whole spec.</h2>
+          <dl className="readings">
+            {READINGS.map(([label, value, unit]) => (
               <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
+                <dt className="label">{label}</dt>
+                <dd className="display">
+                  {value}
+                  <span> {unit}</span>
+                </dd>
               </div>
             ))}
           </dl>
-          <Link href="/login" className="button">
+        </section>
+
+        <section className="plate sky last" data-status="up">
+          <h2 className="display">Up in a minute.</h2>
+          <Link href="/login" className="plinth">
             Create a status page
           </Link>
         </section>

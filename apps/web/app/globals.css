@@ -319,8 +319,8 @@
   }
 
   /*
-   * The four skies side by side, each with its vane. One is open at a time: the one
-   * chosen. A sky measures its vane from the room it has, so the vane grows
+   * The four skies side by side, each with its vane. One is open at a time: the one chosen,
+   * or the one pointed at. A sky measures its vane from the room it has, so the vane grows
    * as its sky opens.
    */
   .skies {
@@ -359,6 +359,14 @@
     outline: 2px solid var(--on-sky);
     outline-offset: -0.375rem;
   }
+  @media (hover: hover) {
+    .skies:has(.sky:hover) input:checked + .sky:not(:hover) {
+      --open: 0;
+    }
+    .skies > .sky:hover {
+      --open: 1;
+    }
+  }
   .skies .label {
     position: absolute;
     top: 1.5rem;
@@ -381,28 +389,57 @@
     position: absolute;
     bottom: 1.5rem;
     left: 1.5rem;
-    font-size: clamp(1.25rem, 1.9vw, 1.75rem);
-    letter-spacing: -0.02em;
-    line-height: 1.15;
+    display: grid;
+    gap: 0.625rem;
+    color: var(--on-sky-soft);
+    font-size: 0.9375rem;
     white-space: nowrap;
     opacity: var(--open);
   }
+  .skies .say .display {
+    color: var(--on-sky);
+    font-size: clamp(1.5rem, 3.3vw, 3rem);
+  }
 
-  /* What comes with a page, set out in the rows of a status page. */
-  .facts {
-    margin-bottom: 2.5rem;
-    border-bottom: 1px solid var(--line);
-  }
-  .facts > div {
+  /* The readings: four numbers under one rule each, as on an instrument. */
+  .readings {
     display: grid;
-    grid-template-columns: 11.5rem minmax(0, 1fr);
-    column-gap: 2rem;
-    padding: 1.125rem 0;
-    border-top: 1px solid var(--line);
-    font-size: 1.0625rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3rem 2rem;
   }
-  .facts dt {
-    font-weight: 500;
+  .readings > div {
+    padding-top: 0.875rem;
+    border-top: 1px solid var(--ink);
+  }
+  .readings dt {
+    color: var(--soft);
+  }
+  .readings dd {
+    margin-top: clamp(2rem, 4.6vw, 4rem);
+    font-size: clamp(3rem, 6.6vw, 6rem);
+    white-space: nowrap;
+  }
+  .readings dd span {
+    color: var(--soft);
+    font-size: 0.28em;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+
+  /* The last screen: the sky again, and the same block of ground at its horizon. */
+  .last {
+    display: grid;
+    min-height: clamp(24rem, 64svh, 38rem);
+    grid-template-rows: 1fr auto;
+    justify-items: center;
+    overflow: hidden;
+  }
+  .last > h2 {
+    align-self: center;
+    margin: 0;
+    padding: 2rem 1.25rem;
+    font-size: clamp(2.75rem, 7.6vw, 8rem);
+    text-align: center;
   }
 
   /* Whose it is. */
@@ -411,7 +448,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 1rem 2rem;
-    margin-top: clamp(5.5rem, 11vw, 9.5rem);
     padding: 2.25rem 0 2.5rem;
     color: var(--soft);
     font-size: 0.9375rem;
@@ -449,6 +485,12 @@
       --pivot: 68%;
       height: clamp(15rem, 38vw, 21rem);
       cursor: default;
+    }
+    .skies .say .display {
+      font-size: clamp(1.5rem, 3.6vw, 2.25rem);
+    }
+    .readings {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
@@ -813,8 +855,10 @@
       bottom: 1.25rem;
       left: 1.25rem;
     }
-    .facts > div {
-      grid-template-columns: 5.5rem minmax(0, 1fr);
+    .skies .say .display {
+      font-size: 1.75rem;
+    }
+    .readings {
       column-gap: 1.25rem;
     }
     .colophon {
@@ -844,7 +888,8 @@
       transition: opacity 0.2s ease;
     }
     /* The words wait for their sky to open, and its vane swings in. */
-    .skies input:checked + .sky .say {
+    .skies input:checked + .sky .say,
+    .skies > .sky:hover .say {
       transition: opacity 0.5s ease 0.3s;
     }
     .skies input:checked + .sky .turn {

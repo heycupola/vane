@@ -185,21 +185,8 @@
 .sp-incidents .mark {
   font-size: 1.25rem;
 }
-/* At the end of a row the marks stand in one line, and the words run up to them. */
-:is(.sp-row, .row) > .sp-state {
-  flex-direction: row-reverse;
-}
-/* Words are for exceptions. A service that is up has only its mark; the word is for screen readers. */
-.sp-state[data-status="up"] > span {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.sp-rows:not(:has(.sp-state:not([data-status="up"]))) {
-  --state: 1.25rem;
-}
+/* A service that is up says so quietly. One that is not is the loudest thing in its row. */
+.sp-state[data-status="up"],
 .sp-state[data-status="unknown"] {
   color: var(--soft);
 }

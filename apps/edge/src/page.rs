@@ -244,7 +244,7 @@ fn write_service(out: &mut String, service: &Service, days: &[&Day], today: i64)
     let status = service.current();
     let _ = write!(
         out,
-        "</p><p class=sp-state data-status={}>{MARK}<span>{}</span></p></article>",
+        "</p><p class=sp-state data-status={}>{MARK}{}</p></article>",
         status.as_str(),
         status.label(),
     );

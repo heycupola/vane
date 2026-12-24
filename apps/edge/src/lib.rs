@@ -141,7 +141,13 @@ fn public(response: Response) -> Result<Response> {
 }
 
 fn no_page() -> Result<Response> {
-    html(page::message_page("No status page here", ""), 404)
+    html(
+        page::message_page(
+            "No status page here",
+            "Nothing has been published at this address.",
+        ),
+        404,
+    )
 }
 
 fn html(body: String, status: u16) -> Result<Response> {

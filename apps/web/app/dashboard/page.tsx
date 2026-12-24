@@ -31,7 +31,7 @@ export default async function Projects() {
                   <span className="data truncate text-soft">{pageAddress(project)}</span>
                   <span className="sp-state" data-status={status}>
                     <Mark />
-                    <span>{LABELS[status]}</span>
+                    {LABELS[status]}
                   </span>
                 </Link>
               </li>

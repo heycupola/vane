@@ -80,7 +80,7 @@ export default async function ProjectPage({ params }: Props) {
                   <span>Today</span>
                 </span>
                 <span className="text-right max-[72rem]:hidden">Uptime</span>
-                <span className="text-right max-[72rem]:hidden">Status</span>
+                <span className="max-[72rem]:hidden">Status</span>
                 <span className="max-[72rem]:hidden">Override</span>
               </>
             )}
@@ -228,7 +228,7 @@ function ServiceRow({
         </p>
         <p className="sp-state" data-status={status}>
           <Mark />
-          <span>{LABELS[status]}</span>
+          {LABELS[status]}
         </p>
         {/* One press and it is public, so each choice is a button, never a menu to arrow through. */}
         <form

@@ -73,7 +73,7 @@ function Row({
       </p>
       <p className="sp-state" data-status={status}>
         <Mark />
-        <span>{LABELS[status]}</span>
+        {LABELS[status]}
       </p>
     </article>
   );
@@ -87,7 +87,7 @@ export function Example({ today }: { today: number }) {
   return (
     <section aria-label="An example status page" className="sp-rows pt-18 max-sm:pt-12">
       <p className="data text-soft">status.acme.com</p>
-      <h2 className="display mt-3 mb-11 text-[clamp(2rem,4vw,3.25rem)] max-sm:mb-6 max-sm:text-[min(2rem,7.2vw)]">
+      <h2 className="display mt-3 mb-11 text-[clamp(2rem,4vw,3.25rem)] max-sm:mb-6">
         {(Object.keys(HEADLINES) as State[]).map((state) => (
           <span key={state} data-when={state}>
             {HEADLINES[state]}
