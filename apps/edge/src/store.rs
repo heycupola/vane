@@ -2,7 +2,7 @@ use worker::{D1Database, D1PreparedStatement, D1Type, Result};
 
 use crate::check::{Check, Checked};
 use crate::host::Target;
-use crate::model::{HISTORY_DAYS, Logo, Page, Project, Status};
+use crate::model::{HISTORY_DAYS, Logo, Page, Project, Receiver, Status};
 
 #[derive(serde::Deserialize)]
 struct Heartbeat {
@@ -18,7 +18,7 @@ fn int(value: i64) -> D1Type<'static> {
     D1Type::Real(value as f64)
 }
 
-pub async fn page(db: &D1Database, target: &Target, now: i64) -> Result<Option<Page>> {
+pub async fn page(db: &D1Database, target: &Target, root: &str, now: i64) -> Result<Option<Page>> {
     let (named, key) = match target {
         Target::Slug(slug) => ("slug = ?", slug),
         Target::Domain(domain) => ("domain = ? AND domain_status = 'active'", domain),
@@ -46,12 +46,18 @@ pub async fn page(db: &D1Database, target: &Target, now: i64) -> Result<Option<P
             )
             .bind_refs(&[D1Type::Text(&project.id), int(since.div_euclid(86_400))])?,
             db.prepare(
-                "SELECT services.name, incidents.status, started_at, ended_at
+                "SELECT incidents.id, services.name, incidents.status, started_at, ended_at
                  FROM services JOIN incidents ON incidents.service_id = services.id
                  WHERE services.project_id = ? AND (ended_at IS NULL OR ended_at > ?)
                  ORDER BY ended_at IS NULL DESC, started_at DESC LIMIT 10",
             )
             .bind_refs(&[D1Type::Text(&project.id), int(since)])?,
+            db.prepare(
+                "SELECT id, text, starts_at, ends_at, created_at FROM notices
+                 WHERE project_id = ? AND (ends_at IS NULL OR ends_at > ?)
+                 ORDER BY starts_at, created_at",
+            )
+            .bind_refs(&[D1Type::Text(&project.id), int(now)])?,
             db.prepare("SELECT checked_at FROM heartbeat"),
         ])
         .await?
@@ -63,9 +69,11 @@ pub async fn page(db: &D1Database, target: &Target, now: i64) -> Result<Option<P
     };
 
     Ok(Some(Page {
+        url: target.url(root),
         services: next()?.results()?,
         days: next()?.results()?,
         incidents: next()?.results()?,
+        notices: next()?.results()?,
         checked_at: next()?
             .results::<Heartbeat>()?
             .first()
@@ -89,11 +97,26 @@ pub async fn logo(db: &D1Database, project: &str) -> Result<Option<Logo>> {
 pub async fn checks(db: &D1Database, now: i64) -> Result<Vec<Check>> {
     // Services that are down answer slowest, so they wait until everyone else has had a turn.
     db.prepare(format!(
-        "SELECT services.id, url, override, status
+        "SELECT services.id, project_id, services.name, url, override, status
          FROM services JOIN projects ON projects.id = services.project_id
          WHERE {LIVE} ORDER BY status = 'down'"
     ))
     .bind_refs(&int(now))?
+    .all()
+    .await?
+    .results()
+}
+
+/// Which of these projects gave a webhook, and what a message to it needs.
+pub async fn receivers(db: &D1Database, projects: &[&str]) -> Result<Vec<Receiver>> {
+    // One JSON list, because D1 takes at most 100 values in a query.
+    let ids = serde_json::to_string(projects)?;
+    db.prepare(
+        "SELECT id, name, slug, alert_url,
+                CASE WHEN domain_status = 'active' THEN domain END AS domain
+         FROM projects WHERE alert_url IS NOT NULL AND id IN (SELECT value FROM json_each(?))",
+    )
+    .bind_refs(&D1Type::Text(&ids))?
     .all()
     .await?
     .results()
@@ -173,6 +196,8 @@ pub async fn prune(db: &D1Database, now: i64) -> Result<()> {
             .bind_refs(&int(since.div_euclid(86_400)))?,
         db.prepare("DELETE FROM incidents WHERE ended_at < ?")
             .bind_refs(&int(since))?,
+        db.prepare("DELETE FROM notices WHERE ends_at < ?")
+            .bind_refs(&int(now))?,
     ])
     .await?;
     Ok(())

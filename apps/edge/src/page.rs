@@ -4,7 +4,7 @@ use std::fmt::Write;
 use std::sync::LazyLock;
 
 use crate::design::{self, Design};
-use crate::model::{Day, HISTORY_DAYS, Incident, Page, Project, Service, Status};
+use crate::model::{Day, HISTORY_DAYS, Incident, Notice, Page, Project, Service, Status};
 
 /// tokens.css names its pictures by file; here they are served from `/_vane/`.
 static STYLES: LazyLock<String> = LazyLock::new(|| {
@@ -51,6 +51,7 @@ pub fn status_page(page: &Page, now: i64) -> String {
     body.reserve(32 * 1024);
 
     body.push_str("<main class=\"sp-wrap sp-main\">");
+    write_notices(&mut body, &page.notices, now);
     if !page.services.is_empty() {
         let _ = write!(
             body,
@@ -67,21 +68,65 @@ pub fn status_page(page: &Page, now: i64) -> String {
             write_service(&mut body, service, &days, today);
         }
         body.push_str("</section>");
-        write_incidents(&mut body, &page.incidents, now);
+        write_incidents(&mut body, &page.incidents, &page.url, now);
     }
     body.push_str("</main>");
 
     let design = design::find(page.project.design.as_deref());
-    document(&format!("{name} status"), headline, status, design, &body)
+    let feed = format!(
+        "<link rel=alternate type=application/atom+xml href=\"{}/feed.xml\">",
+        escape(&page.url)
+    );
+    document(
+        &format!("{name} status"),
+        headline,
+        status,
+        design,
+        &feed,
+        &body,
+    )
 }
 
 pub fn message_page(title: &str, text: &str) -> String {
     let body = head(Status::Unknown, "", title, text);
-    document(title, text, Status::Unknown, None, &body)
+    document(title, text, Status::Unknown, None, "", &body)
 }
 
-/// The vane on its sky as a favicon, turned to the status. Keep in step with tokens.css.
+/// The vane on its sky as a favicon, turned to the status.
 pub fn icon(status: Status) -> String {
+    format!(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\">{}</svg>",
+        tile(status)
+    )
+}
+
+/// The status in one word next to its favicon, for a README.
+pub fn badge(page: &Page) -> String {
+    let status = headline(&page.services).0;
+    // It is drawn with whatever sans the reader has, so its length is set here.
+    let (label, length) = match status {
+        Status::Up => ("Operational", 63),
+        Status::Degraded => ("Degraded", 52),
+        Status::Down => ("Down", 30),
+        Status::Unknown => ("Not checked yet", 84),
+    };
+    let width = 20 + 7 + length + 7;
+    format!(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width}\" height=\"20\" role=\"img\" \
+         aria-label=\"{name} status: {label}\"><title>{name} status: {label}</title>\
+         <clipPath id=\"c\"><rect width=\"{width}\" height=\"20\" rx=\"2\"/></clipPath>\
+         <g clip-path=\"url(#c)\"><rect width=\"{width}\" height=\"20\" fill=\"#0c1220\"/>\
+         <svg width=\"20\" height=\"20\" viewBox=\"0 0 32 32\">{}</svg>\
+         <text x=\"27\" y=\"14\" fill=\"#fff\" font-size=\"11\" textLength=\"{length}\" \
+         font-family=\"system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif\" \
+         font-weight=\"500\">{label}</text></g></svg>",
+        tile(status),
+        name = escape(&page.project.name),
+    )
+}
+
+/// The favicon's drawing, in a box of 32 by 32. Keep in step with tokens.css.
+fn tile(status: Status) -> String {
     let (top, horizon, ink, turn) = match status {
         Status::Degraded => ("#dfb25d", "#a8782c", "#1d1405", 45),
         Status::Down => ("#19181f", "#dc421c", "#fff", 90),
@@ -90,13 +135,12 @@ pub fn icon(status: Status) -> String {
     // Lying down, a vane with an eye reads as an eye, so only the upright one keeps it.
     let eye = if turn == 0 { EYE } else { "" };
     format!(
-        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\">\
-         <linearGradient id=\"s\" x2=\"0\" y2=\"1\"><stop stop-color=\"{top}\"/>\
+        "<linearGradient id=\"s\" x2=\"0\" y2=\"1\"><stop stop-color=\"{top}\"/>\
          <stop offset=\"1\" stop-color=\"{horizon}\"/></linearGradient>\
          <rect width=\"32\" height=\"32\" fill=\"url(#s)\"/>\
          <path fill=\"{ink}\" fill-rule=\"evenodd\" \
          transform=\"translate(16 16) scale(.82) rotate({turn}) translate(0 5)\" \
-         d=\"{MARK_BROAD}{eye}\"/></svg>"
+         d=\"{MARK_BROAD}{eye}\"/>"
     )
 }
 
@@ -155,12 +199,13 @@ fn head(status: Status, bar: &str, headline: &str, note: &str) -> String {
     )
 }
 
-/// `title`, `description` and `body` must already be safe to put in HTML.
+/// `title`, `description`, `links` and `body` must already be safe to put in HTML.
 fn document(
     title: &str,
     description: &str,
     status: Status,
     design: Option<&Design>,
+    links: &str,
     body: &str,
 ) -> String {
     // The top of each sky by day and after dark, for the browser's own frame.
@@ -186,7 +231,7 @@ fn document(
          <meta name=theme-color content=\"{dusk}\" media=\"(prefers-color-scheme: dark)\">\
          <link rel=icon href=/_vane/{icon}.svg type=image/svg+xml>\
          <link rel=preload href=/_vane/host-grotesk.woff2 as=font type=font/woff2 crossorigin>\
-         <link rel=preload href=/_vane/azeret-mono.woff2 as=font type=font/woff2 crossorigin>\
+         <link rel=preload href=/_vane/azeret-mono.woff2 as=font type=font/woff2 crossorigin>{links}\
          <style>{}{styles}</style></head><body>{body}\
          <footer class=\"sp-wrap sp-foot\">Powered by {LOCKUP}</footer></body></html>",
         *STYLES
@@ -250,8 +295,48 @@ fn write_service(out: &mut String, service: &Service, days: &[&Day], today: i64)
     );
 }
 
-fn write_incidents(out: &mut String, incidents: &[Incident], now: i64) {
-    out.push_str("<section class=sp-incidents><h2 class=label>Incidents</h2>");
+fn write_notices(out: &mut String, notices: &[Notice], now: i64) {
+    if notices.is_empty() {
+        return;
+    }
+    out.push_str("<section class=sp-notices><h2 class=label>Notices</h2><ul>");
+    for notice in notices {
+        let _ = write!(
+            out,
+            "<li><p class=\"sp-when data\">{}</p><p class=sp-text>{}</p></li>",
+            when(notice, now),
+            escape(&notice.text),
+        );
+    }
+    out.push_str("</ul></section>");
+}
+
+/// The time a notice is about.
+pub fn when(notice: &Notice, now: i64) -> String {
+    let start = notice.starts_at;
+    let planned = if start > now { "Planned: " } else { "" };
+    match notice.ends_at {
+        None => format!("{planned}{}", date_time(start)),
+        Some(end) => {
+            let from = date_time(start).replace(" UTC", "");
+            let until = date_time(end);
+            let same_day = start.div_euclid(86_400) == end.div_euclid(86_400);
+            let until = match until.split_once(", ") {
+                Some((_, time)) if same_day => time,
+                _ => &until,
+            };
+            format!("{planned}{from} to {until}")
+        }
+    }
+}
+
+fn write_incidents(out: &mut String, incidents: &[Incident], url: &str, now: i64) {
+    let _ = write!(
+        out,
+        "<section class=sp-incidents><div class=sp-top><h2 class=label>Incidents</h2>\
+         <a class=\"sp-feed data\" href=\"{}/feed.xml\">Atom feed</a></div>",
+        escape(url),
+    );
     if incidents.is_empty() {
         let _ = write!(
             out,
@@ -262,12 +347,7 @@ fn write_incidents(out: &mut String, incidents: &[Incident], now: i64) {
     }
     for incident in incidents {
         let over = incident.ended_at.is_some();
-        let verb = match (incident.status, over) {
-            (Status::Down, true) => "was down",
-            (Status::Down, false) => "is down",
-            (_, true) => "was degraded",
-            (_, false) => "is degraded",
-        };
+        let verb = verb(incident);
         let length = duration(incident.ended_at.unwrap_or(now) - incident.started_at);
         let _ = write!(
             out,
@@ -285,7 +365,17 @@ fn write_incidents(out: &mut String, incidents: &[Incident], now: i64) {
     out.push_str("</section>");
 }
 
-fn escape(text: &str) -> String {
+pub fn verb(incident: &Incident) -> &'static str {
+    match (incident.status, incident.ended_at.is_some()) {
+        (Status::Down, true) => "was down",
+        (Status::Down, false) => "is down",
+        (_, true) => "was degraded",
+        (_, false) => "is degraded",
+    }
+}
+
+/// Makes text safe to put in HTML and in XML, which has no way to write a control character.
+pub fn escape(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     for c in text.chars() {
         match c {
@@ -294,6 +384,8 @@ fn escape(text: &str) -> String {
             '>' => out.push_str("&gt;"),
             '"' => out.push_str("&quot;"),
             '\'' => out.push_str("&#39;"),
+            '\n' | '\t' => out.push(c),
+            _ if c.is_control() || matches!(c, '\u{fffe}' | '\u{ffff}') => {}
             _ => out.push(c),
         }
     }
@@ -311,7 +403,7 @@ fn percent(part: u32, total: u32) -> String {
     }
 }
 
-fn duration(seconds: i64) -> String {
+pub fn duration(seconds: i64) -> String {
     let minutes = (seconds / 60).max(1);
     match minutes {
         0..60 => format!("{minutes} min"),
@@ -321,7 +413,7 @@ fn duration(seconds: i64) -> String {
 }
 
 fn date(day: i64) -> String {
-    let (month, day) = month_day(day);
+    let (_, month, day) = civil(day);
     format!("{} {day}", MONTHS[month])
 }
 
@@ -335,16 +427,18 @@ fn date_time(at: i64) -> String {
     )
 }
 
-/// Zero-based month and day of month for a day since the Unix epoch.
+/// Year, zero-based month and day of month for a day since the Unix epoch.
 /// Howard Hinnant's `civil_from_days`.
-fn month_day(day: i64) -> (usize, i64) {
+pub fn civil(day: i64) -> (i64, usize, i64) {
     let z = day + 719_468;
     let doe = z.rem_euclid(146_097);
     let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
     let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
     let mp = (5 * doy + 2) / 153;
     let day = doy - (153 * mp + 2) / 5 + 1;
-    (((mp + 2) % 12) as usize, day)
+    let month = (mp + 2) % 12;
+    let year = z.div_euclid(146_097) * 400 + yoe + i64::from(month < 2);
+    (year, month as usize, day)
 }
 
 #[cfg(test)]
@@ -364,6 +458,7 @@ mod tests {
 
     fn page(services: Vec<Service>) -> Page {
         Page {
+            url: "https://vane.dev/s/acme".into(),
             project: Project {
                 id: "p".into(),
                 name: "Acme <script>".into(),
@@ -375,6 +470,7 @@ mod tests {
             services,
             days: vec![],
             incidents: vec![],
+            notices: vec![],
             checked_at: Some(NOW),
         }
     }
@@ -385,6 +481,9 @@ mod tests {
         assert_eq!(date(0), "Jan 1");
         assert_eq!(date(19_782), "Feb 29");
         assert_eq!(date(19_783), "Mar 1");
+        assert_eq!(civil(0), (1970, 0, 1));
+        assert_eq!(civil(19_782), (2024, 1, 29));
+        assert_eq!(civil(20_453), (2025, 11, 31));
     }
 
     #[test]
@@ -439,6 +538,41 @@ mod tests {
         assert!(!html.contains("<script>"));
         assert!(html.contains("API &amp; co"));
         assert_eq!(html.matches("<i>").count(), HISTORY_DAYS as usize);
+    }
+
+    #[test]
+    fn notices_say_when_and_what() {
+        let mut page = page(vec![service("API", Status::Up, None)]);
+        assert!(!status_page(&page, NOW).contains("class=sp-notices"));
+
+        let notice = |text: &str, starts_at, ends_at| Notice {
+            id: "n".into(),
+            text: text.into(),
+            starts_at,
+            ends_at,
+            created_at: NOW,
+        };
+        page.notices = vec![
+            notice("<b>Looking</b>\u{1} into it", NOW, None),
+            notice("Upgrade", NOW + 3600, Some(NOW + 7200)),
+            notice("Move", NOW - 3600, Some(NOW + 86_400)),
+        ];
+        let html = status_page(&page, NOW);
+        assert!(html.contains("data\">Dec 23, 14:00 UTC</p>"));
+        assert!(html.contains("&lt;b&gt;Looking&lt;/b&gt; into it"));
+        assert!(html.contains("Planned: Dec 23, 15:00 to 16:00 UTC"));
+        assert!(html.contains("data\">Dec 23, 13:00 to Dec 24, 14:00 UTC"));
+        // Words change nothing about the weather.
+        assert!(html.contains("data-status=up><div"));
+    }
+
+    #[test]
+    fn a_badge_says_the_worst_status() {
+        let mut page = page(vec![service("API", Status::Up, None)]);
+        assert!(badge(&page).contains(">Operational</text>"));
+        assert!(!badge(&page).contains("<script>"));
+        page.services.push(service("Web", Status::Down, None));
+        assert!(badge(&page).contains(">Down</text>"));
     }
 
     #[test]

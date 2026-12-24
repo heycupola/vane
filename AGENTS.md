@@ -10,11 +10,29 @@ Minimal status pages on Cloudflare. `README.md` has the layout and the commands.
 - A status page can wear a design: one stylesheet in `packages/ui/src/styles/designs` that only sets tokens and names no pictures. A page with none wears the first, Meridian. `DESIGNS` in `packages/db`, the list in `apps/edge/src/design.rs` and the imports in `packages/ui/src/styles/designs.css` name the same files. Change all three.
 - Public pages ship no JavaScript and escape everything that came from a user.
 - Only the dashboard writes `logos`, and only a picture that `pictureType` accepts. `apps/edge` serves it as it is stored.
-- Only the cron round in `apps/edge` writes `days`, `incidents` and `services.status`. The dashboard sets `services.override`.
+- Only the cron round in `apps/edge` writes `days`, `incidents` and `services.status`. The dashboard sets `services.override` and writes `notices`.
+- `projects.alert_url` is a key to someone's channel. Never log it, show it whole or send it to the browser. The shape of an alert is in both `apps/edge/src/alert.rs` and `apps/web/lib/alerts.ts`. Change both.
 - Every dashboard query and action filters by the signed-in user. Actions go through `ownProject`.
 - Billing is on where `BILLING` is `"true"` in `apps/web/wrangler.jsonc`. Autumn knows who has paid; only `apps/web/lib/billing.ts` writes `plans`, and `apps/edge` only reads it. The price and limits are in `apps/web/lib/plan.ts`.
+- The browser keeps a dashboard page for 30 seconds. An action that changes something calls `revalidatePath`, also before a `redirect`. Links between dashboard pages are `PageLink`, and every page has a `loading.tsx`.
+- Each trip to the database is time the person waits. Put what a page reads in one `batch`.
 - `HISTORY_DAYS` and the rule for a day's status exist in both `packages/db`/`packages/ui` and `apps/edge/src/model.rs`. Change both.
 - Timestamps in our own tables are Unix seconds; `days.day` is days since the epoch, in UTC.
+
+## Interface
+
+From [How to unslop your UI](https://x.com/gkurttech/status/2136014514784989589). Check every screen you touch against these. The landing page stays as it is.
+
+1. No coloured left borders.
+2. Delete text that repeats the label, the button or the heading next to it.
+3. Never open a dialog from a dialog.
+4. Write plain copy: name the thing, not the feeling. No slogans, no jokes on buttons.
+5. When a screen is done, look at it again and delete more: greetings, counters, filters and columns nobody acts on.
+6. Badges are for exceptions. What is up says so quietly; what is not is the loudest thing in its row.
+7. Nothing moves when a picture, a font or a pointer arrives. Give pictures their size.
+8. When a row leads somewhere, the whole row is the target.
+9. Before you design a flow, look at how real products do it.
+10. If something has to load, show one skeleton in the shape of what is coming.
 
 ## Testing
 

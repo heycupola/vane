@@ -1,14 +1,26 @@
-import { type Day, DESIGNS, designName, type Override, type Project, type Service } from "@repo/db";
+import {
+  type Day,
+  DESIGNS,
+  designName,
+  HISTORY_DAYS,
+  type Override,
+  type Project,
+  type Service,
+} from "@repo/db";
 import { Ticks, uptime } from "@repo/ui/components/ticks";
 import { Mark, Rig } from "@repo/ui/components/vane";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Alerts } from "@/components/alerts";
+import { Badge } from "@/components/badge";
 import { Band } from "@/components/band";
+import { Choice } from "@/components/choice";
 import { ActionForm, SubmitButton } from "@/components/form";
+import { Notices } from "@/components/notices";
 import { Picture } from "@/components/picture";
 import { PlanNotice } from "@/components/plan-notice";
 import { requireUser } from "@/lib/auth";
-import { getProject, today } from "@/lib/db";
+import { getProject, now, today } from "@/lib/db";
 import { domainTarget, pageAddress } from "@/lib/domains";
 import { currentStatus, LABELS, overallStatus } from "@/lib/status";
 import {
@@ -35,7 +47,7 @@ export default async function ProjectPage({ params }: Props) {
   const user = await requireUser();
   const found = await getProject(user.id, (await params).slug);
   if (!found) notFound();
-  const { project, services, days } = found;
+  const { project, services, days, notices } = found;
 
   const address = pageAddress(project);
   const scheme = address.startsWith("localhost") ? "http" : "https";
@@ -49,7 +61,7 @@ export default async function ProjectPage({ params }: Props) {
 
   return (
     <>
-      <Band status={status} design={design}>
+      <Band status={status} design={design} inside>
         <h1 className="display min-w-0 text-[2.75rem] wrap-anywhere">{project.name}</h1>
         <a
           href={`${scheme}://${address}`}
@@ -67,13 +79,17 @@ export default async function ProjectPage({ params }: Props) {
         <section className="services" aria-label="Services">
           <div className="head label" aria-hidden="true">
             <span>Services</span>
-            <span className="flex justify-between max-[72rem]:hidden">
-              <span>90 days ago</span>
-              <span>Today</span>
-            </span>
-            <span className="text-right max-[72rem]:hidden">Uptime</span>
-            <span className="max-[72rem]:hidden">Status</span>
-            <span className="max-[72rem]:hidden">Set by hand</span>
+            {services.length > 0 && (
+              <>
+                <span className="flex justify-between max-[72rem]:hidden">
+                  <span>{HISTORY_DAYS} days ago</span>
+                  <span>Today</span>
+                </span>
+                <span className="text-right max-[72rem]:hidden">Uptime</span>
+                <span className="max-[72rem]:hidden">Status</span>
+                <span className="max-[72rem]:hidden">Override</span>
+              </>
+            )}
           </div>
           {services.map((service) => (
             <ServiceRow
@@ -91,7 +107,13 @@ export default async function ProjectPage({ params }: Props) {
           </ActionForm>
         </section>
 
+        <Notices project={project} notices={notices} now={now()} />
+
         <Domain project={project} />
+
+        <Alerts project={project} />
+
+        <Badge project={project} />
 
         <section className="profile pt-14">
           <h2 className="head label">Profile</h2>
@@ -101,7 +123,7 @@ export default async function ProjectPage({ params }: Props) {
               name="description"
               maxLength={160}
               defaultValue={project.description ?? undefined}
-              placeholder="A line about the project"
+              placeholder="Description"
               aria-label="Description"
               autoComplete="off"
               className="field"
@@ -128,22 +150,24 @@ export default async function ProjectPage({ params }: Props) {
         <section className="designs pt-14">
           <h2 className="head label">Design</h2>
           {/* One press and it is public, like a status set by hand. */}
-          <form action={setDesign} role="group" aria-label="Design of the status page">
-            <input type="hidden" name="project" value={project.id} />
-            {[null, ...DESIGNS].map((key) => (
-              <SubmitButton
-                key={key ?? ""}
-                name="design"
-                value={key ?? ""}
-                aria-pressed={design === key}
-              >
-                <span className="sky" data-status="up" data-design={key ?? undefined}>
-                  <Rig />
-                </span>
-                <span className="label">{designName(key)}</span>
-              </SubmitButton>
-            ))}
-          </form>
+          <Choice
+            action={setDesign}
+            name="design"
+            value={design ?? ""}
+            hidden={{ project: project.id }}
+            label="Design of the status page"
+            options={[null, ...DESIGNS].map((key) => ({
+              value: key ?? "",
+              children: (
+                <>
+                  <span className="sky" data-status="up" data-design={key ?? undefined}>
+                    <Rig />
+                  </span>
+                  <span className="label">{designName(key)}</span>
+                </>
+              ),
+            }))}
+          />
         </section>
 
         <section className="pt-16">
@@ -221,37 +245,29 @@ function ServiceRow({
           {LABELS[status]}
         </p>
         {/* One press and it is public, so each choice is a button, never a menu to arrow through. */}
-        <form
+        <Choice
           action={setOverride}
-          role="group"
-          aria-label={`Status of ${service.name}`}
+          name="override"
+          value={service.override ?? ""}
+          hidden={ids}
+          label={`Status of ${service.name}`}
           className="by-hand"
-        >
-          <input type="hidden" name="project" value={ids.project} />
-          <input type="hidden" name="service" value={ids.service} />
-          {BY_HAND.map(({ value, label }) => (
-            <SubmitButton
-              key={value}
-              name="override"
-              value={value}
-              title={label}
-              aria-label={label}
-              aria-pressed={(service.override ?? "") === value}
-            >
-              {value ? <Mark status={value} /> : "Auto"}
-            </SubmitButton>
-          ))}
-        </form>
+          options={BY_HAND.map(({ value, label }) => ({
+            value,
+            label,
+            children: value ? <Mark status={value} /> : "Auto",
+          }))}
+        />
       </div>
       <details className="group">
-        <summary className="data flex w-fit max-w-full list-none gap-4 text-soft [&::-webkit-details-marker]:hidden">
-          <span className="truncate">{service.url ?? "Set by hand"}</span>
+        <summary className="data flex list-none gap-4 text-soft [&::-webkit-details-marker]:hidden">
+          <span className="truncate">{service.url ?? "No URL"}</span>
           <span className="quiet underline decoration-none underline-offset-4">
             <span className="group-open:hidden">Edit</span>
             <span className="hidden group-open:inline">Close</span>
           </span>
         </summary>
-        <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-2 pt-4 pb-1 max-sm:grid">
+        <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-2 pt-0.5 pb-3.5 max-sm:grid">
           <ActionForm
             action={updateService}
             hidden={ids}
@@ -345,8 +361,7 @@ function Domain({ project }: { project: Project }) {
             </div>
           </div>
           <p className="pt-4 text-[0.9375rem] text-pretty text-soft">
-            Add this record where you manage DNS for {project.domain}, then check it. On Cloudflare,
-            set it to DNS only.
+            Add this record to your DNS, then check it. On Cloudflare, set it to DNS only.
           </p>
         </>
       )}

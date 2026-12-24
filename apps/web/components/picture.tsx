@@ -4,17 +4,53 @@ import { type ChangeEvent, startTransition, useEffect, useRef, useState } from "
 import { PICTURE_BYTES } from "@/lib/picture";
 
 /** The side the picture is kept at, and the smaller ones to fall back on when that is too heavy. */
-const SIDES = [192, 128, 96];
+const SIDES = [192, 128, 96] as const;
+
+/** What the browser is asked to offer. It may still refuse one of these when it is chosen. */
+const KINDS = "image/png,image/jpeg,image/webp,image/avif,image/heic,image/gif,image/svg+xml";
+
+/**
+ * The middle square of a picture at the largest side it is kept at. A photo is unpacked and made
+ * small away from the page, which would stand still for as long as that takes. What cannot go
+ * that way, like an SVG, is drawn from the page itself.
+ */
+async function square(file: File, image: HTMLImageElement): Promise<CanvasImageSource | null> {
+  const { naturalWidth: width, naturalHeight: height } = image;
+  const from = Math.min(width, height);
+  if (!from) return null;
+  const crop = [(width - from) / 2, (height - from) / 2, from, from] as const;
+  const [side] = SIDES;
+  try {
+    return await createImageBitmap(file, ...crop, {
+      resizeWidth: side,
+      resizeHeight: side,
+      resizeQuality: "high",
+    });
+  } catch {
+    const canvas = document.createElement("canvas");
+    canvas.width = side;
+    canvas.height = side;
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    context.imageSmoothingQuality = "high";
+    context.drawImage(image, ...crop, 0, 0, side, side);
+    return canvas;
+  }
+}
 
 /** The middle square of whatever was chosen, drawn small. Null when it cannot be read as a picture. */
 async function shrink(file: File): Promise<File | null> {
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();
-    image.src = url;
-    await image.decode();
-    const from = Math.min(image.naturalWidth, image.naturalHeight);
-    if (!from) return null;
+    // Loading reads the size of a picture. Unlike decoding, it does not unpack it.
+    await new Promise((done, failed) => {
+      image.onload = done;
+      image.onerror = failed;
+      image.src = url;
+    });
+    const picture = await square(file, image);
+    if (!picture) return null;
     for (const side of SIDES) {
       const canvas = document.createElement("canvas");
       canvas.width = side;
@@ -22,17 +58,7 @@ async function shrink(file: File): Promise<File | null> {
       const context = canvas.getContext("2d");
       if (!context) return null;
       context.imageSmoothingQuality = "high";
-      context.drawImage(
-        image,
-        (image.naturalWidth - from) / 2,
-        (image.naturalHeight - from) / 2,
-        from,
-        from,
-        0,
-        0,
-        side,
-        side,
-      );
+      context.drawImage(picture, 0, 0, side, side);
       // A browser that cannot write WebP answers with a PNG, which is kept as well.
       const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/webp", 0.9));
       const kept = blob?.type === "image/webp" || blob?.type === "image/png";
@@ -99,7 +125,7 @@ export function Picture({ src }: { src: string | null }) {
           ref={input}
           type="file"
           name="picture"
-          accept="image/*"
+          accept={KINDS}
           aria-label="Picture"
           className="sr-only"
           onChange={choose}

@@ -18,6 +18,13 @@ export function getAuth() {
         clientSecret: env.GITHUB_CLIENT_SECRET,
       },
     },
+    // Better Auth compares the tables with its own schema once per instance, and there is a new
+    // instance for every request: three trips to the database before the first question. The
+    // migrations in packages/db are what keeps the tables right.
+    advanced: { database: { validateSchema: false, joins: true } },
+    // Who is signed in is kept in a signed cookie for five minutes, so most requests need not ask
+    // the database. Signing out removes the cookie.
+    session: { cookieCache: { enabled: true, maxAge: 5 * 60 } },
     plugins: [nextCookies()],
   });
 }

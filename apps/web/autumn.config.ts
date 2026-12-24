@@ -1,7 +1,7 @@
 import { atmn, plan, webhook } from "atmn";
 import { PLAN } from "./lib/plan";
 
-/** Our organization also holds the plans of another product, so push this with `--safe`. */
+/** Push this with `--safe`, which only adds what is missing. */
 export default atmn({
   plans: [
     plan({
