@@ -17,7 +17,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   const { paid } = await getPlan((await requireUser()).id);
   // At least as tall as the window, so the credit rests at the foot of a short page.
   return (
-    <div className="flex min-h-svh flex-col">
+    <div className="dash flex min-h-svh flex-col">
       {children}
       <footer className="sp-wrap mt-auto flex justify-end gap-7 pb-10 text-[0.9375rem] text-soft">
         {BILLING && paid && (

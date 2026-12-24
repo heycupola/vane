@@ -1,6 +1,6 @@
 "use client";
 
-import { type ChangeEvent, startTransition, useEffect, useRef, useState } from "react";
+import { type ChangeEvent, useState } from "react";
 import { PICTURE_BYTES } from "@/lib/picture";
 
 /** The side the picture is kept at, and the smaller ones to fall back on when that is too heavy. */
@@ -76,27 +76,18 @@ async function shrink(file: File): Promise<File | null> {
 
 /**
  * A project's picture, and the way to choose another. Whatever is chosen is drawn down to a small
- * square here, in the browser, so what the form sends is always a picture the server keeps.
+ * square here, in the browser, so what the form sends is always a picture the server keeps. The
+ * form is told what was chosen, to show it wherever else the picture goes: null when the choice
+ * could not be read, and the field is empty again.
  */
-export function Picture({ src }: { src: string | null }) {
-  const input = useRef<HTMLInputElement>(null);
-  const [chosen, setChosen] = useState<string | null>(null);
+export function Picture({
+  src,
+  onChoose,
+}: {
+  src: string | null;
+  onChoose: (url: string | null) => void;
+}) {
   const [problem, setProblem] = useState(false);
-
-  // Once the form is sent, the picture shown is the one that was saved. The two change in one
-  // step, so the picture from before is never seen in between.
-  useEffect(() => {
-    const form = input.current?.form;
-    const clear = () => startTransition(() => setChosen(null));
-    form?.addEventListener("reset", clear);
-    return () => form?.removeEventListener("reset", clear);
-  }, []);
-  useEffect(
-    () => () => {
-      if (chosen) URL.revokeObjectURL(chosen);
-    },
-    [chosen],
-  );
 
   async function choose(event: ChangeEvent<HTMLInputElement>) {
     const field = event.currentTarget;
@@ -105,35 +96,39 @@ export function Picture({ src }: { src: string | null }) {
     // The form never holds the file as it was chosen, however soon it is sent.
     field.value = "";
     const small = await shrink(file);
+    setProblem(!small);
     if (!small) {
-      setChosen(null);
-      setProblem(true);
+      onChoose(null);
       return;
     }
     const files = new DataTransfer();
     files.items.add(small);
     field.files = files.files;
-    setChosen(URL.createObjectURL(small));
-    setProblem(false);
+    onChoose(URL.createObjectURL(small));
   }
 
-  const shown = chosen ?? src;
   return (
     <>
-      <label className="picture" title="Choose a picture">
-        <input
-          ref={input}
-          type="file"
-          name="picture"
-          accept={KINDS}
-          aria-label="Picture"
-          className="sr-only"
-          onChange={choose}
-        />
-        {shown ? <img src={shown} alt="" /> : <span aria-hidden="true">+</span>}
+      <label className="picker">
+        <span className="picture">
+          <input
+            type="file"
+            name="picture"
+            accept={KINDS}
+            aria-label="Picture"
+            className="sr-only"
+            onChange={choose}
+          />
+          {src ? (
+            <img src={src} alt="" width={40} height={40} />
+          ) : (
+            <span aria-hidden="true">+</span>
+          )}
+        </span>
+        Picture
       </label>
       {problem && (
-        <p role="alert" className="col-span-full text-[0.8125rem] font-medium text-down">
+        <p role="alert" className="text-[0.8125rem] font-medium text-down">
           That file could not be read as a picture. Try a PNG or a JPEG.
         </p>
       )}

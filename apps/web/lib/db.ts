@@ -1,5 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { type Day, HISTORY_DAYS, type Notice, type Project, type Service } from "@repo/db";
+import { cache } from "react";
 
 export function db() {
   return getCloudflareContext().env.DB;
@@ -27,7 +28,11 @@ export async function listProjects(userId: string): Promise<ProjectWithServices[
   }));
 }
 
-export async function getProject(userId: string, slug: string) {
+/**
+ * A project with what its pages show. The band over a page and the page under it both ask, and
+ * the answer to the first is the answer to the second.
+ */
+export const getProject = cache(async (userId: string, slug: string) => {
   // Everything in one trip to the database, so each query finds the project by itself.
   const [projects, services, days, notices] = await db().batch([
     db().prepare("SELECT * FROM projects WHERE slug = ? AND user_id = ?").bind(slug, userId),
@@ -63,4 +68,4 @@ export async function getProject(userId: string, slug: string) {
     days: Map.groupBy((days?.results ?? []) as Day[], (day) => day.service_id),
     notices: (notices?.results ?? []) as Notice[],
   };
-}
+});
