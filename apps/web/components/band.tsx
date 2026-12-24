@@ -1,9 +1,9 @@
 import type { Design, Status } from "@repo/db";
 import { Lockup } from "@repo/ui/components/vane";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { signOut } from "@/app/dashboard/actions";
 import { SubmitButton } from "@/components/form";
+import { PageLink } from "@/components/page-link";
 
 /** The top of a dashboard page: a slit of the sky its status page shows, and the way around. */
 export function Band({
@@ -23,14 +23,14 @@ export function Band({
     <header className="sky band" data-status={status} data-design={design ?? undefined}>
       <div className="sp-wrap">
         <nav className="flex items-center justify-between gap-6 pt-5">
-          <Link href="/dashboard" aria-label="Vane">
+          <PageLink href="/dashboard" aria-label="Vane">
             <Lockup className="h-7.5" />
-          </Link>
+          </PageLink>
           <div className="flex items-center gap-7">
             {inside && (
-              <Link href="/dashboard" className="link">
+              <PageLink href="/dashboard" className="link">
                 Projects
-              </Link>
+              </PageLink>
             )}
             <form action={signOut} className="flex">
               <SubmitButton className="link">Sign out</SubmitButton>

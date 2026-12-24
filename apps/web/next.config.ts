@@ -21,6 +21,9 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@repo/db", "@repo/ui"],
   poweredByHeader: false,
   agentRules: false,
+  // A page fetched in the last half minute, by a visit or by pointing at its link, is not fetched
+  // again. An action that changes something clears this, and checks run once a minute anyway.
+  experimental: { staleTimes: { dynamic: 30, static: 30 } },
   async redirects() {
     // The address this copy had before, whose links should keep working.
     if (!vars.MOVED_FROM) return [];
