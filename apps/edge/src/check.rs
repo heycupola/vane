@@ -97,12 +97,26 @@ async fn answers(url: &str) -> Option<bool> {
         let timeout = Delay::from(TIMEOUT);
         pin_mut!(response, timeout);
         match select(response, timeout).await {
-            Either::Left((Ok(response), _)) => Some((200..400).contains(&response.status_code())),
+            Either::Left((Ok(response), _)) => {
+                let code = response.status_code();
+                let ok = (200..400).contains(&code);
+                if !ok {
+                    console_warn!("{url} answered {code}");
+                }
+                Some(ok)
+            }
             Either::Left((Err(error), _)) if error.to_string().contains("subrequests") => {
                 console_error!("could not check {url}: {error}");
                 None
             }
-            _ => Some(false),
+            Either::Left((Err(error), _)) => {
+                console_warn!("{url} did not answer: {error}");
+                Some(false)
+            }
+            Either::Right(_) => {
+                console_warn!("{url} took too long");
+                Some(false)
+            }
         }
     };
     // Either it is late or we have the status. The body is of no interest.
