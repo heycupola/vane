@@ -14,6 +14,9 @@ export function GET() {
 - Manual override: any service can be set to operational, degraded or down by hand.
 - Address: every project gets an address on this site and can have one custom domain, with its certificate.
 - History: ${HISTORY_DAYS} days of uptime and incidents, written by the checks.
+- Notices: the owner can post planned maintenance or word on an incident, with a start and an end.
+- Alerts: a Slack, Discord or other webhook hears when a service changes status.
+- Every status page has an Atom feed and a badge for a README.
 - Look: a project can show a picture, a description and a link, and wear one of ${DESIGNS.length + 1} designs.
 - Status pages are a single HTML file with no JavaScript.
 - Status is shown by direction as well as colour: up, leaning, flat.

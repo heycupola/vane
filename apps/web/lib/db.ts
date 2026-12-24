@@ -1,5 +1,5 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { type Day, HISTORY_DAYS, type Project, type Service } from "@repo/db";
+import { type Day, HISTORY_DAYS, type Notice, type Project, type Service } from "@repo/db";
 
 export function db() {
   return getCloudflareContext().env.DB;
@@ -29,7 +29,7 @@ export async function listProjects(userId: string): Promise<ProjectWithServices[
 
 export async function getProject(userId: string, slug: string) {
   // Everything in one trip to the database, so each query finds the project by itself.
-  const [projects, services, days] = await db().batch([
+  const [projects, services, days, notices] = await db().batch([
     db().prepare("SELECT * FROM projects WHERE slug = ? AND user_id = ?").bind(slug, userId),
     db()
       .prepare(
@@ -45,6 +45,14 @@ export async function getProject(userId: string, slug: string) {
          WHERE projects.slug = ? AND projects.user_id = ? AND days.day > ?`,
       )
       .bind(slug, userId, today() - HISTORY_DAYS),
+    db()
+      .prepare(
+        `SELECT notices.* FROM notices JOIN projects ON projects.id = notices.project_id
+         WHERE projects.slug = ? AND projects.user_id = ?
+           AND (notices.ends_at IS NULL OR notices.ends_at > ?)
+         ORDER BY notices.starts_at, notices.created_at`,
+      )
+      .bind(slug, userId, now()),
   ]);
   const project = (projects?.results as Project[] | undefined)?.[0];
   if (!project) return null;
@@ -53,5 +61,6 @@ export async function getProject(userId: string, slug: string) {
     project,
     services: (services?.results ?? []) as Service[],
     days: Map.groupBy((days?.results ?? []) as Day[], (day) => day.service_id),
+    notices: (notices?.results ?? []) as Notice[],
   };
 }

@@ -99,17 +99,43 @@ impl Day {
 
 #[derive(Debug, Deserialize)]
 pub struct Incident {
+    pub id: i64,
     pub name: String,
     pub status: Status,
     pub started_at: i64,
     pub ended_at: Option<i64>,
 }
 
+/// What the owner tells visitors, from `starts_at` until `ends_at` or until it is removed.
+#[derive(Debug, Deserialize)]
+pub struct Notice {
+    pub id: String,
+    pub text: String,
+    pub starts_at: i64,
+    pub ends_at: Option<i64>,
+    pub created_at: i64,
+}
+
+/// A project that wants to hear about changes.
+#[derive(Debug, Deserialize)]
+pub struct Receiver {
+    pub id: String,
+    pub name: String,
+    pub slug: String,
+    /// Its own domain, once that works.
+    pub domain: Option<String>,
+    pub alert_url: String,
+}
+
 #[derive(Debug)]
 pub struct Page {
+    /// Where it was asked for, without a slash at the end.
+    pub url: String,
     pub project: Project,
     pub services: Vec<Service>,
     pub days: Vec<Day>,
     pub incidents: Vec<Incident>,
+    /// Those that are not over, the earliest first.
+    pub notices: Vec<Notice>,
     pub checked_at: Option<i64>,
 }

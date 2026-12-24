@@ -8,14 +8,15 @@ use worker::{
     console_error, console_warn,
 };
 
+use crate::alert::is_news;
 use crate::model::Status;
 use crate::store;
 
 const TIMEOUT: Duration = Duration::from_secs(8);
-const RETRY_AFTER: Duration = Duration::from_secs(1);
+pub const RETRY_AFTER: Duration = Duration::from_secs(1);
 /// Workers allow six connections waiting for headers. Starting more would only
 /// leave them queued while their timeout runs.
-const CONCURRENCY: usize = 6;
+pub const CONCURRENCY: usize = 6;
 const WRITE_BATCH: usize = 25;
 /// Cloudflare stops a cron run after 15 minutes. A round that got that far has lost its lock.
 const LOCK_SECONDS: i64 = 15 * 60;
@@ -23,6 +24,8 @@ const LOCK_SECONDS: i64 = 15 * 60;
 #[derive(Debug, Deserialize)]
 pub struct Check {
     pub id: String,
+    pub project_id: String,
+    pub name: String,
     pub url: Option<String>,
     #[serde(rename = "override")]
     pub manual: Option<Status>,
@@ -34,11 +37,11 @@ pub struct Checked {
     pub status: Status,
 }
 
-/// One round: look at every service and write down what we saw.
-pub async fn round(db: &D1Database, now: i64) -> Result<()> {
+/// One round: look at every service and write down what we saw. Returns what changed.
+pub async fn round(db: &D1Database, now: i64) -> Result<Vec<Checked>> {
     if !store::lock(db, now, now + LOCK_SECONDS).await? {
         console_warn!("skipped a round: the last one is still running");
-        return Ok(());
+        return Ok(Vec::new());
     }
     let checks = store::checks(db).await?;
     let mut results = stream::iter(checks)
@@ -49,13 +52,20 @@ pub async fn round(db: &D1Database, now: i64) -> Result<()> {
         .buffer_unordered(CONCURRENCY)
         .filter_map(ready)
         .chunks(WRITE_BATCH);
+    let mut news = Vec::new();
     while let Some(batch) = results.next().await {
         // One bad batch should not cost the others their minute.
-        if let Err(error) = store::record(db, &batch, now).await {
-            console_error!("could not record {} results: {error}", batch.len());
+        match store::record(db, &batch, now).await {
+            Ok(()) => news.extend(
+                batch
+                    .into_iter()
+                    .filter(|one| is_news(one.check.status, one.status)),
+            ),
+            Err(error) => console_error!("could not record {} results: {error}", batch.len()),
         }
     }
-    store::unlock(db, now).await
+    store::unlock(db, now).await?;
+    Ok(news)
 }
 
 /// What the service is doing, or `None` when we were unable to look.
@@ -98,39 +108,46 @@ async fn answers(url: &str) -> Option<bool> {
         return Some(false);
     };
 
+    match status_code(request).await {
+        Some(Ok(code)) => {
+            let ok = verdict(code);
+            if ok != Some(true) {
+                console_warn!("{url} answered {code}");
+            }
+            ok
+        }
+        Some(Err(error)) if error.to_string().contains("subrequests") => {
+            console_error!("could not check {url}: {error}");
+            None
+        }
+        Some(Err(error)) => {
+            console_warn!("{url} did not answer: {error}");
+            Some(false)
+        }
+        None => {
+            console_warn!("{url} took too long");
+            Some(false)
+        }
+    }
+}
+
+/// What a request is answered with, or `None` when that takes too long.
+pub async fn status_code(request: Request) -> Option<Result<u16>> {
     let controller = AbortController::default();
     let signal = controller.signal();
     let fetch = Fetch::Request(request);
-    let ok = {
+    let code = {
         let response = fetch.send_with_signal(&signal);
         let timeout = Delay::from(TIMEOUT);
         pin_mut!(response, timeout);
         match select(response, timeout).await {
-            Either::Left((Ok(response), _)) => {
-                let code = response.status_code();
-                let ok = verdict(code);
-                if ok != Some(true) {
-                    console_warn!("{url} answered {code}");
-                }
-                ok
-            }
-            Either::Left((Err(error), _)) if error.to_string().contains("subrequests") => {
-                console_error!("could not check {url}: {error}");
-                None
-            }
-            Either::Left((Err(error), _)) => {
-                console_warn!("{url} did not answer: {error}");
-                Some(false)
-            }
-            Either::Right(_) => {
-                console_warn!("{url} took too long");
-                Some(false)
-            }
+            Either::Left((response, _)) => Some(response.map(|response| response.status_code())),
+            Either::Right(_) => None,
         }
     };
     // Either it is late or we have the status. The body is of no interest.
     controller.abort();
-    ok
+    code
 }
 
 #[cfg(test)]

@@ -11,12 +11,15 @@ import { Ticks, uptime } from "@repo/ui/components/ticks";
 import { Mark, Rig } from "@repo/ui/components/vane";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Alerts } from "@/components/alerts";
+import { Badge } from "@/components/badge";
 import { Band } from "@/components/band";
 import { Choice } from "@/components/choice";
 import { ActionForm, SubmitButton } from "@/components/form";
+import { Notices } from "@/components/notices";
 import { Picture } from "@/components/picture";
 import { requireUser } from "@/lib/auth";
-import { getProject, today } from "@/lib/db";
+import { getProject, now, today } from "@/lib/db";
 import { domainTarget, pageAddress } from "@/lib/domains";
 import { currentStatus, LABELS, overallStatus } from "@/lib/status";
 import {
@@ -43,7 +46,7 @@ export default async function ProjectPage({ params }: Props) {
   const user = await requireUser();
   const found = await getProject(user.id, (await params).slug);
   if (!found) notFound();
-  const { project, services, days } = found;
+  const { project, services, days, notices } = found;
 
   const address = pageAddress(project);
   const scheme = address.startsWith("localhost") ? "http" : "https";
@@ -102,7 +105,13 @@ export default async function ProjectPage({ params }: Props) {
           </ActionForm>
         </section>
 
+        <Notices project={project} notices={notices} now={now()} />
+
         <Domain project={project} />
+
+        <Alerts project={project} />
+
+        <Badge project={project} />
 
         <section className="profile pt-14">
           <h2 className="head label">Profile</h2>

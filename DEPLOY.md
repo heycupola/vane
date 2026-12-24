@@ -104,6 +104,6 @@ When a site that is already in search moves to its own domain, add the new addre
 
 ## Limits
 
-- The Workers free plan allows 50 outgoing requests per run, so about 20 services once retries are counted. Use the paid plan for more.
+- The Workers free plan allows 50 outgoing requests per run, so about 20 services once retries and alerts are counted. Use the paid plan for more.
 - Checks run six at a time, which is how many connections a worker may have waiting. A round of a few hundred healthy services fits in its minute. If a round runs over, the next one waits, so services are checked less often. Past that point, split rounds across workers with a queue.
 - Each check writes one row. D1's free plan allows 100,000 a day, or about 65 services.
