@@ -6,7 +6,7 @@ Open source status pages, and nothing else. Add your services, connect your doma
 
 - **Automatic checks.** Every URL is checked once a minute. Two failed tries in a row mark it down.
 - **Manual override.** Set any service to operational, degraded or down, and clear it when you are done.
-- **Your own domain.** Every project gets an address of its own and can have one custom domain, with its certificate.
+- **Your own domain.** Every project gets an address of its own and can have your domains too, with their certificates.
 - **90 days of history.** Uptime and incidents come from the checks. There is nothing to write up.
 - **Notices.** Tell visitors about planned maintenance or an incident, with a start and an end if you like.
 - **Alerts.** A Slack, Discord or other webhook hears when a service changes status.

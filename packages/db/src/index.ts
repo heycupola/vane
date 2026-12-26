@@ -11,11 +11,6 @@ export type Project = {
   user_id: string;
   name: string;
   slug: string;
-  domain: string | null;
-  /** Cloudflare custom hostname id. */
-  domain_id: string | null;
-  domain_status: DomainStatus | null;
-  domain_at: number | null;
   /** A line about the project, under its name on the status page. */
   description: string | null;
   /** Where the project itself lives. */
@@ -26,6 +21,16 @@ export type Project = {
   logo_at: number | null;
   /** The webhook that hears when a service changes status. Whoever has it can post there. */
   alert_url: string | null;
+  created_at: number;
+};
+
+/** An address of a project's own for its status page. */
+export type Domain = {
+  domain: string;
+  project_id: string;
+  /** Cloudflare custom hostname id. */
+  hostname_id: string | null;
+  status: DomainStatus;
   created_at: number;
 };
 

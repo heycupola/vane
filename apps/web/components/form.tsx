@@ -1,6 +1,14 @@
 "use client";
 
-import { type ReactNode, startTransition, useActionState, useLayoutEffect, useRef } from "react";
+import {
+  type ReactNode,
+  startTransition,
+  useActionState,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { useFormStatus } from "react-dom";
 import type { FormState } from "@/app/dashboard/actions";
 
@@ -10,24 +18,73 @@ export function SubmitButton({
   className,
 }: {
   children: ReactNode;
-  /** Asked before the form is sent. */
+  /** Asked before the form is sent. The answer that sends it is named like the button. */
   confirm?: string;
   className?: string;
 }) {
   const { pending } = useFormStatus();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const question = useId();
   return (
-    <button
-      className={className}
-      type="submit"
-      disabled={pending}
-      aria-busy={pending}
-      onClick={(event) => {
-        if (confirm && !window.confirm(confirm)) event.preventDefault();
-      }}
-    >
-      {children}
-    </button>
+    <>
+      <button
+        className={className}
+        type="submit"
+        disabled={pending}
+        aria-busy={pending}
+        onClick={(event) => {
+          if (!confirm) return;
+          event.preventDefault();
+          if (event.currentTarget.form?.reportValidity()) dialog.current?.showModal();
+        }}
+      >
+        {children}
+      </button>
+      {confirm && (
+        <dialog
+          ref={dialog}
+          className="ask"
+          aria-labelledby={question}
+          // Only the backdrop is the dialog itself. What is in it has its own box.
+          onClick={(event) => event.target === event.currentTarget && dialog.current?.close()}
+        >
+          <div>
+            <p id={question}>{confirm}</p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                className="button ghost"
+                onClick={() => dialog.current?.close()}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="button"
+                onClick={(event) => {
+                  dialog.current?.close();
+                  event.currentTarget.form?.requestSubmit();
+                }}
+              >
+                {children}
+              </button>
+            </div>
+          </div>
+        </dialog>
+      )}
+    </>
   );
+}
+
+/** Sends the form it is in as soon as it is there: someone back from paying has asked already. */
+export function SendNow() {
+  const here = useRef<HTMLInputElement>(null);
+  const sent = useRef(false);
+  useEffect(() => {
+    if (!sent.current) here.current?.form?.requestSubmit();
+    sent.current = true;
+  }, []);
+  return <input ref={here} type="hidden" name="bought" value="yes" />;
 }
 
 /**

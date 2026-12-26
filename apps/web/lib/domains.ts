@@ -1,5 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { DomainStatus, Project } from "@repo/db";
+import type { ProjectWithAddress } from "@/lib/db";
 
 /**
  * Custom domains through Cloudflare for SaaS: we register the hostname on our zone, the
@@ -9,14 +10,12 @@ import type { DomainStatus, Project } from "@repo/db";
 type Hostname = { id: string; hostname: string; status: string; ssl?: { status?: string } };
 
 /** Where a project's status page is, without the scheme: its own domain, or a path of ours. */
-export function pageAddress(project: Pick<Project, "slug" | "domain" | "domain_status">): string {
-  return project.domain_status === "active" && project.domain
-    ? project.domain
-    : `${getCloudflareContext().env.ROOT_DOMAIN}/s/${project.slug}`;
+export function pageAddress(project: Pick<ProjectWithAddress, "slug" | "address">): string {
+  return project.address ?? `${getCloudflareContext().env.ROOT_DOMAIN}/s/${project.slug}`;
 }
 
 /** The same address as a link. Only a page on this machine is without a certificate. */
-export function pageUrl(project: Pick<Project, "slug" | "domain" | "domain_status">): string {
+export function pageUrl(project: Pick<ProjectWithAddress, "slug" | "address">): string {
   const address = pageAddress(project);
   return `${address.startsWith("localhost") ? "http" : "https"}://${address}`;
 }
@@ -26,7 +25,7 @@ export function pageUrl(project: Pick<Project, "slug" | "domain" | "domain_statu
  * it is the one its visitors see.
  */
 export function pictureUrl(
-  project: Pick<Project, "id" | "slug" | "domain" | "domain_status" | "logo_at">,
+  project: Pick<ProjectWithAddress, "id" | "slug" | "address" | "logo_at">,
 ): string | null {
   if (!project.logo_at) return null;
   return `${new URL(pageUrl(project)).origin}/_vane/logo/${project.id}?v=${project.logo_at}`;
@@ -53,11 +52,15 @@ export async function pointsAt(domain: string, target: string): Promise<boolean>
 
 export function domainsEnabled(): boolean {
   const { env } = getCloudflareContext();
-  return Boolean(env.CLOUDFLARE_API_TOKEN && env.CLOUDFLARE_ZONE_ID);
+  return env.DOMAINS === "pretend" || Boolean(env.CLOUDFLARE_API_TOKEN && env.CLOUDFLARE_ZONE_ID);
 }
 
 async function call<T>(path: string, init: { method?: string; body?: string } = {}) {
   const { env } = getCloudflareContext();
+  if (env.DOMAINS === "pretend") {
+    const result = { id: "pretend", status: "active", ssl: { status: "active" } };
+    return { ok: true as const, result: result as T };
+  }
   const response = await fetch(
     `https://api.cloudflare.com/client/v4/zones/${env.CLOUDFLARE_ZONE_ID}/custom_hostnames${path}`,
     {

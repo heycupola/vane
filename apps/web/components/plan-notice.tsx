@@ -15,10 +15,13 @@ const date = new Intl.DateTimeFormat("en", { day: "numeric", month: "long", time
  */
 export async function PlanNotice({
   checkout,
+  connecting = false,
   first = false,
 }: {
   /** How checkout ended, from the address it sends people back to. */
   checkout?: string;
+  /** Whether the page goes on to connect what was paid for, and then says so itself. */
+  connecting?: boolean;
   /** Whether there is no project yet, and so nothing to put online. */
   first?: boolean;
 }) {
@@ -36,7 +39,8 @@ export async function PlanNotice({
   }
 
   if (plan.paid) {
-    if (checkout !== "paid" && checkout !== "confirming" && !domains) return null;
+    const forDomain = domains > 0 || checkout === "received";
+    if (checkout !== "paid" && checkout !== "confirming" && !forDomain) return null;
     return (
       <Bar
         lead={
@@ -46,12 +50,13 @@ export async function PlanNotice({
           </>
         }
       >
-        {domains
-          ? "You can connect another domain now."
+        {forDomain
+          ? null
           : first
             ? "Your status page goes online as soon as you create it."
             : "Your status pages are online. For receipts or to cancel, open Billing below."}
-        <Once />
+        {/* A new one each time, so a second payment in one visit is taken out as well. */}
+        {!connecting && <Once key={crypto.randomUUID()} />}
       </Bar>
     );
   }

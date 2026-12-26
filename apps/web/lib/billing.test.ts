@@ -18,6 +18,7 @@ function prepare(sql: string) {
       return statement;
     },
     run: async () => ({ results: sqlite.prepare(sql).all(...values) }),
+    first: async () => sqlite.prepare(sql).get(...values),
   };
   return statement;
 }
@@ -35,6 +36,7 @@ mock.module("@opennextjs/cloudflare", () => ({
 }));
 mock.module("./plan", () => ({ ...plan, BILLING: true }));
 const { getPlan, refreshPlan } = await import("./billing");
+const { countDomains, getProject } = await import("./db");
 
 beforeEach(() => {
   balances = {};
@@ -119,4 +121,25 @@ test("keeps how many extra domains are paid for", async () => {
   balances = { domains: { granted: 1 } };
   await refreshPlan("new");
   expect((await getPlan("new")).domains).toBe(1);
+});
+
+test("takes the newest domains offline when fewer are paid for", async () => {
+  sqlite.run(
+    `INSERT INTO domains (domain, project_id, status, created_at)
+     VALUES ('c.com', 1, 'active', 3), ('a.com', 1, 'pending', 1), ('b.com', 1, 'active', 2)`,
+  );
+  const covered = async () => {
+    const found = await getProject("old", "1");
+    return [found?.project.address, ...(found?.domains ?? []).map((one) => one.covered)];
+  };
+  expect(await countDomains("old")).toBe(3);
+  // Without a plan on record nothing is held back.
+  expect(await covered()).toEqual(["b.com", 1, 1, 1]);
+  sqlite.run("INSERT INTO plans (user_id, paid, domains) VALUES ('old', 1, 1)");
+  expect(await covered()).toEqual(["b.com", 1, 1, 0]);
+  sqlite.run("UPDATE plans SET domains = 0");
+  expect(await covered()).toEqual([null, 1, 0, 0]);
+  // In the week after a plan ends everything stays as it was.
+  sqlite.run("UPDATE plans SET paid = 0");
+  expect(await covered()).toEqual(["b.com", 1, 1, 1]);
 });

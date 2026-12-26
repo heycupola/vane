@@ -1,9 +1,9 @@
-import type { Project } from "@repo/db";
+import type { ProjectWithAddress } from "@/lib/db";
 import { pageUrl } from "@/lib/domains";
 import { CopyButton } from "./copy-button";
 
 /** The project's status as a picture for its README. */
-export function Badge({ project }: { project: Project }) {
+export function Badge({ project }: { project: ProjectWithAddress }) {
   const page = pageUrl(project);
   // A bracket in the name would end the text early.
   const name = project.name.replace(/[[\]\\]/g, "\\$&");

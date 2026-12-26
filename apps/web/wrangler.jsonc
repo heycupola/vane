@@ -26,6 +26,8 @@
     "BETTER_AUTH_URL": "http://localhost:3000",
     "ROOT_DOMAIN": "localhost:8787",
     "ZONE_NAME": "localhost",
+    // Takes domains so that buying one can be tried, but registers nothing at Cloudflare.
+    "DOMAINS": "pretend",
   },
   // The settings above are for local development. These are the deployed copies. See DEPLOY.md.
   "env": {
@@ -51,6 +53,8 @@
         "BETTER_AUTH_URL": "https://vane-web-dev.canvardar.workers.dev",
         "ROOT_DOMAIN": "vane-edge-dev.canvardar.workers.dev",
         "ZONE_NAME": "workers.dev",
+        // Takes domains so that buying one can be tried, but registers nothing at Cloudflare.
+        "DOMAINS": "pretend",
       },
     },
     "production": {

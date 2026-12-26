@@ -13,7 +13,7 @@ export function GET() {
 
 - Checks: every URL is requested once a minute. Two failed tries in a row mark it down.
 - Manual override: any service can be set to operational, degraded or down by hand.
-- Address: every project gets an address on this site and can have one custom domain, with its certificate.
+- Address: every project gets an address on this site and can have custom domains, with their certificates.
 - History: ${HISTORY_DAYS} days of uptime and incidents, written by the checks.
 - Notices: the owner can post planned maintenance or word on an incident, with a start and an end.
 - Alerts: a Slack, Discord or other webhook hears when a service changes status.

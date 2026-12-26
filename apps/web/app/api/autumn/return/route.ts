@@ -18,7 +18,10 @@ export async function GET(request: NextRequest) {
   const project = searchParams.get("project");
   if (project) {
     const domains = Number(searchParams.get("domains")) || 0;
-    redirect(`/dashboard/${encodeURIComponent(project)}/settings?checkout=domain-${domains}`);
+    const domain = encodeURIComponent(searchParams.get("domain") ?? "");
+    redirect(
+      `/dashboard/${encodeURIComponent(project)}/settings?checkout=domain-${domains}&domain=${domain}`,
+    );
   }
   redirect(`/dashboard?checkout=${account?.paid ? "paid" : "confirming"}`);
 }

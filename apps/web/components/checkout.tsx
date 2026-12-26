@@ -11,6 +11,7 @@ export function Once() {
   useEffect(() => {
     const url = new URL(window.location.href);
     url.searchParams.delete("checkout");
+    url.searchParams.delete("domain");
     window.history.replaceState(null, "", url);
   }, []);
   return null;

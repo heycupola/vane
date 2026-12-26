@@ -3,7 +3,7 @@ import { afterEach, expect, mock, test } from "bun:test";
 mock.module("@opennextjs/cloudflare", () => ({
   getCloudflareContext: () => ({ env: { AUTUMN_SECRET_KEY: "am_sk_test_1" } }),
 }));
-const { billingUrl, changeDomains, getAccount, isSigned } = await import("./autumn");
+const { billingUrl, getAccount, isSigned, setDomains } = await import("./autumn");
 
 const realFetch = globalThis.fetch;
 afterEach(() => {
@@ -68,7 +68,7 @@ test("sends someone with the plan to the portal, never to pay twice", async () =
   ]);
 });
 
-const back = { paid: (n: number) => `https://vane.dev/${n}`, cancelled: "https://vane.dev/no" };
+const back = { paid: "https://vane.dev/1", cancelled: "https://vane.dev/no" };
 const domains = (quantity: number) => ({
   customer_id: "u1",
   plan_id: "vane_domain",
@@ -77,10 +77,7 @@ const domains = (quantity: number) => ({
 
 test("sells the first extra domain through checkout", async () => {
   const calls = autumn(customer(plan), { body: { payment_url: "https://checkout.stripe.com/2" } });
-  expect(await changeDomains("u1", 1, back)).toEqual({
-    url: "https://checkout.stripe.com/2",
-    domains: 1,
-  });
+  expect(await setDomains("u1", 1, back)).toBe("https://checkout.stripe.com/2");
   expect(calls[1]).toEqual({
     path: "/v1/billing.attach",
     body: {
@@ -102,13 +99,26 @@ test("changes the number of extra domains once there are some", async () => {
   const calls = autumn(some, { body: { payment_url: null } }, some, {
     body: { payment_url: null },
   });
-  expect(await changeDomains("u1", 1, back)).toEqual({ url: null, domains: 2 });
-  expect(await changeDomains("u1", -1, back)).toEqual({ url: null, domains: 0 });
+  expect(await setDomains("u1", 2, back)).toBeNull();
+  expect(await setDomains("u1", 0, back)).toBeNull();
   expect(calls[1]).toEqual({
     path: "/v1/billing.update",
     body: { ...domains(2), redirect_mode: "if_required" },
   });
   expect(calls[3]?.body.feature_quantities).toEqual(domains(0).feature_quantities);
+});
+
+test("stops the payment for domains once the plan is gone, not while it is overdue", async () => {
+  const extra = { ...plan, plan_id: "vane_domain" };
+  let calls = autumn(customer(extra), { body: {} });
+  expect((await getAccount("u1")).paid).toBe(false);
+  expect(calls[1]).toEqual({
+    path: "/v1/billing.update",
+    body: { customer_id: "u1", plan_id: "vane_domain", cancel_action: "cancel_immediately" },
+  });
+  calls = autumn(customer({ ...plan, past_due: true }, extra));
+  await getAccount("u1");
+  expect(calls).toHaveLength(1);
 });
 
 test("accepts only recent webhooks signed with our secret", async () => {

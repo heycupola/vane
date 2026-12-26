@@ -39,46 +39,54 @@ const hosted = ({ subscriptions }: Customer) =>
 
 const extraDomains = ({ balances }: Customer) => balances?.[EXTRA_DOMAIN.feature]?.granted ?? 0;
 
+const holds = ({ subscriptions }: Customer, plan: string) =>
+  subscriptions.some(({ plan_id }) => plan_id === plan);
+
 /** What someone who has been to checkout has. A plan with something overdue is not paid. */
 export async function getAccount(userId: string): Promise<Account> {
   const customer = await call<Customer>("customers.get", { customer_id: userId });
   const plan = hosted(customer);
+  // Domains are no use without the plan, so nobody goes on paying for them after it has ended.
+  if (!holds(customer, PLAN.id) && holds(customer, EXTRA_DOMAIN.id)) {
+    await call("billing.update", {
+      customer_id: userId,
+      plan_id: EXTRA_DOMAIN.id,
+      cancel_action: "cancel_immediately",
+    }).catch(console.error);
+  }
   return { paid: plan !== undefined && !plan.past_due, domains: extraDomains(customer) };
 }
 
 /**
- * Buys one more domain, or gives one up. The first goes through checkout. After that Autumn
- * changes how many there are and charges the card it has, so the button has to say the price.
- * Answers with where to send someone, if they have to do anything, and how many there will be.
+ * Changes how many domains someone pays for on top of the plan. The first time goes through
+ * checkout. After that Autumn charges the card it has, or takes what is left of the year off the
+ * next bill, so whoever calls this has asked first. Answers with where to send someone, if they
+ * have to do anything.
  */
-export async function changeDomains(
+export async function setDomains(
   userId: string,
-  by: 1 | -1,
-  /** Where checkout sends people back to, once it has the new number and when they give up. */
-  back: { paid: (domains: number) => string; cancelled: string },
-): Promise<{ url: string | null; domains: number }> {
+  domains: number,
+  /** Where checkout sends people back to, once they have paid and when they give up. */
+  back: { paid: string; cancelled: string },
+): Promise<string | null> {
   const customer = await call<Customer>("customers.get", { customer_id: userId });
-  const domains = Math.max(0, extraDomains(customer) + by);
   const order = {
     customer_id: userId,
     plan_id: EXTRA_DOMAIN.id,
     feature_quantities: [{ feature_id: EXTRA_DOMAIN.feature, quantity: domains }],
   };
-  const bought = customer.subscriptions.some(
-    ({ plan_id, status }) => plan_id === EXTRA_DOMAIN.id && status === "active",
-  );
-  const { payment_url } = bought
+  const { payment_url } = holds(customer, EXTRA_DOMAIN.id)
     ? await call<{ payment_url: string | null }>("billing.update", {
         ...order,
         redirect_mode: "if_required",
       })
     : await call<{ payment_url: string | null }>("billing.attach", {
         ...order,
-        success_url: back.paid(domains),
+        success_url: back.paid,
         redirect_mode: "always",
         checkout_session_params: { cancel_url: back.cancelled },
       });
-  return { url: payment_url, domains };
+  return payment_url;
 }
 
 /**

@@ -17,6 +17,7 @@ Minimal status pages on Cloudflare. `README.md` has the layout and the commands.
 - Billing is on where `BILLING` is `"true"` in `apps/web/wrangler.jsonc`. Autumn knows who has paid; only `apps/web/lib/billing.ts` writes `plans`, and `apps/edge` only reads it. The price and limits are in `apps/web/lib/plan.ts`.
 - The browser keeps a dashboard page for 30 seconds. An action that changes something calls `revalidatePath`, also before a `redirect`. Links between dashboard pages are `PageLink`, and every page has a `loading.tsx`.
 - Each trip to the database is time the person waits. Put what a page reads in one `batch`.
+- An account pays for the domains it has connected: buying one connects it, and removing one stops the payment. If fewer are paid for than are connected, the newest go offline and stay in `domains`. That rule is `COVERED` in both `apps/edge/src/store.rs` and `apps/web/lib/db.ts`. Change both.
 - `HISTORY_DAYS` and the rule for a day's status exist in both `packages/db`/`packages/ui` and `apps/edge/src/model.rs`. Change both.
 - Timestamps in our own tables are Unix seconds; `days.day` is days since the epoch, in UTC.
 
