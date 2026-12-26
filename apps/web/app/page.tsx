@@ -1,5 +1,5 @@
-import { HISTORY_DAYS } from "@repo/db";
-import { Lockup, Rig } from "@repo/ui/components/vane";
+import { DESIGNS, HISTORY_DAYS } from "@repo/db";
+import { Lockup, Mark, Rig } from "@repo/ui/components/vane";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Credit } from "@/components/credit";
@@ -21,8 +21,18 @@ const READINGS = [
   ["Between checks", "1", "min"],
   ["History", String(HISTORY_DAYS), "days"],
   ["Your own domain", "1", "CNAME"],
-  BILLING ? ["Hosting, a year", String(PLAN.price), "USD"] : ["JavaScript", "0", "kB"],
+  ["JavaScript", "0", "kB"],
 ] as const;
+
+/** What the price includes. */
+const INCLUDED = [
+  `${PLAN.services} services, checked every minute`,
+  `${PLAN.domains} custom domain, with its certificate`,
+  `${HISTORY_DAYS} days of uptime and incidents`,
+  "Alerts to Slack, Discord or a webhook",
+  `${DESIGNS.length + 1} designs and your own picture`,
+  "Notices, a feed and a README badge",
+];
 
 /** What Vane is, for search engines: the name to show for the site, and the product itself. */
 const STRUCTURED_DATA = {
@@ -59,9 +69,16 @@ export default function Home() {
 
         <nav>
           <Lockup />
-          <Link href="/login" className="link">
-            Sign in
-          </Link>
+          <div className="flex gap-7">
+            {BILLING && (
+              <a href="#pricing" className="link">
+                Pricing
+              </a>
+            )}
+            <Link href="/login" className="link">
+              Sign in
+            </Link>
+          </div>
         </nav>
 
         <div className="stage">
@@ -119,6 +136,36 @@ export default function Home() {
             ))}
           </dl>
         </section>
+
+        {BILLING && (
+          <section id="pricing" className="plate sp-wrap">
+            <h2 className="display">One price, all your projects.</h2>
+            <div className="offer">
+              <div className="sky">
+                <p className="display">
+                  ${PLAN.price}
+                  <span> a year</span>
+                </p>
+                <p>Set up for free. Pay when you put your pages online.</p>
+                <Link href="/login" className="plinth">
+                  Create a status page
+                </Link>
+              </div>
+              <ul>
+                {INCLUDED.map((item) => (
+                  <li key={item}>
+                    <Mark status="up" />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <p className="aside">
+              Vane is open source, so you can also{" "}
+              <a href={`${REPO_URL}/blob/main/DEPLOY.md`}>run it yourself</a>.
+            </p>
+          </section>
+        )}
 
         <section className="plate sky last" data-status="up">
           <h2 className="display">Up in a minute.</h2>

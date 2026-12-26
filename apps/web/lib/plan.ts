@@ -1,14 +1,22 @@
 /**
- * What hosting costs and what it includes. `autumn.config.ts` sends the price to Autumn, so after
- * changing it here, push it there too. See DEPLOY.md.
+ * What hosting costs and what it includes. The landing page, the dashboard and `llms.txt` all say
+ * it from here. `autumn.config.ts` sends the price to Autumn, so after changing it here, push it
+ * there too. See DEPLOY.md.
  */
 export const PLAN = {
   id: "vane_hosted",
   /** US dollars a year. */
   price: 19,
+  projects: 20,
+  /** In all projects together. */
   services: 20,
   domains: 1,
 };
+
+const count = (n: number, thing: string) => `${n} ${thing}${n === 1 ? "" : "s"}`;
+
+/** What the price includes, in half a sentence. */
+export const INCLUDES = `up to ${count(PLAN.services, "service")} and ${count(PLAN.domains, "custom domain")}`;
 
 /** How long an account stays live after its plan ends or a payment fails. */
 export const GRACE_DAYS = 7;

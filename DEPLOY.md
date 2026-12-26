@@ -104,9 +104,9 @@ bunx wrangler secret put AUTUMN_SECRET_KEY --env dev
 bunx wrangler secret put AUTUMN_WEBHOOK_SECRET --env dev
 ```
 
-3. Set `BILLING` to `"true"` in the `vars` of that copy in `apps/web/wrangler.jsonc`, and deploy. Pay with Stripe's test card, `4242 4242 4242 4242`.
+3. Set `BILLING` to `"true"` in the `vars` of that copy in `apps/web/wrangler.jsonc`, and deploy. Without both secrets the price shows and new accounts stay offline, but nobody can pay, and accounts that already have projects stay live. Pay with Stripe's test card, `4242 4242 4242 4242`.
 
-To charge for real, connect Stripe under **Deploy to Production** in Autumn, run the same `push` with `--prod` added, and repeat steps 2 and 3 for `production` with a key that starts with `am_sk_live_`. Accounts that already have projects stay live for 7 days from their next visit to the dashboard. To give someone the plan for free, attach it to them in Autumn.
+To charge for real, connect Stripe under **Deploy to Production** in Autumn, run the same `push` with `--prod` added, and repeat steps 2 and 3 for `production` with a key that starts with `am_sk_live_`. Accounts that already have projects stay live for 7 days from their next visit to the dashboard after that. To give someone the plan for free, attach it to them in Autumn.
 
 ## 6. Deploy
 

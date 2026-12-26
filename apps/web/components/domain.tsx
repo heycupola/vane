@@ -1,11 +1,13 @@
 import type { Project } from "@repo/db";
 import { Mark } from "@repo/ui/components/vane";
 import { checkDomain, connectDomain, removeDomain } from "@/app/dashboard/actions";
+import { getPlan } from "@/lib/billing";
 import { domainTarget } from "@/lib/domains";
 import { ActionForm, SubmitButton } from "./form";
 
 /** The project's own address for its status page, and the record that points it at us. */
-export function Domain({ project }: { project: Project }) {
+export async function Domain({ project }: { project: Project }) {
+  const { paid } = await getPlan(project.user_id);
   const hidden = { project: project.id };
   const remove = (
     <ActionForm action={removeDomain} hidden={hidden}>
@@ -21,7 +23,10 @@ export function Domain({ project }: { project: Project }) {
   return (
     <section className="domain pt-14 first:pt-0">
       <h2 className="head label">Custom domain</h2>
-      {!project.domain && (
+      {!project.domain && !paid && (
+        <p className="pt-4 text-[0.9375rem] text-soft">Part of the plan. Go live to connect one.</p>
+      )}
+      {!project.domain && paid && (
         <ActionForm action={connectDomain} hidden={hidden} className="row">
           <input
             name="domain"

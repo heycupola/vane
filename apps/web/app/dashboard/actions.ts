@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { parseAlertUrl, sendAlert } from "@/lib/alerts";
 import { getAuth, requireUser } from "@/lib/auth";
 import { billingUrl } from "@/lib/autumn";
-import { getPlan } from "@/lib/billing";
+import { getPlan, paymentsOpen, refreshPlan } from "@/lib/billing";
 import { db, now } from "@/lib/db";
 import {
   createHostname,
@@ -26,7 +26,7 @@ import { SITE_URL } from "@/lib/site";
 
 export type FormState = { error?: string } | null;
 
-const MAX_PROJECTS = 20;
+const MAX_PROJECTS = PLAN.projects;
 /** Per account, so nobody can fill a round of checks on their own. */
 const MAX_SERVICES = BILLING ? PLAN.services : 100;
 const MAX_DOMAINS = BILLING ? PLAN.domains : MAX_PROJECTS;
@@ -60,6 +60,7 @@ export async function signOut() {
 /** To checkout, or to the billing portal for someone who already has the plan. */
 export async function openBilling(): Promise<FormState> {
   const user = await requireUser();
+  if (!paymentsOpen()) return { error: "Payment is not available yet." };
   let url: string;
   try {
     url = await billingUrl(user, SITE_URL);
@@ -68,6 +69,14 @@ export async function openBilling(): Promise<FormState> {
     return { error: "We could not open billing. Try again in a moment." };
   }
   redirect(url);
+}
+
+/** Whether the payment someone just made has arrived. The dashboard asks this until it has. */
+export async function confirmPayment(): Promise<boolean> {
+  const user = await requireUser();
+  const paid = await refreshPlan(user.id);
+  if (paid) refresh();
+  return paid;
 }
 
 export async function createProject(_: FormState, form: FormData): Promise<FormState> {
@@ -146,7 +155,13 @@ export async function addService(_: FormState, form: FormData): Promise<FormStat
       project.user_id,
     )
     .run();
-  if (meta.changes === 0) return { error: `You can have up to ${MAX_SERVICES} services in total.` };
+  if (meta.changes === 0) {
+    return {
+      error: BILLING
+        ? `The plan includes ${MAX_SERVICES} services, in all your projects together. Delete one to add another.`
+        : `You can have up to ${MAX_SERVICES} services in total.`,
+    };
+  }
   refresh();
   return null;
 }
@@ -259,7 +274,10 @@ export async function connectDomain(_: FormState, form: FormData): Promise<FormS
         .bind(domain, now(), project.id, project.user_id, MAX_DOMAINS),
     ]);
     if (!reserved?.meta.changes) {
-      return { error: "Another project has your domain. Remove it there first." };
+      return {
+        error:
+          "The plan includes one custom domain, and another project has it. Remove it there first.",
+      };
     }
   } catch (error) {
     if (isUnique(error)) return { error: "That domain is already connected to a project." };

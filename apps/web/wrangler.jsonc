@@ -72,6 +72,9 @@
         },
       ],
       "vars": {
+        // Shows the price and keeps new accounts offline until they pay. Nobody can pay, and nobody
+        // who was live goes offline, before Autumn's two secrets are set. See DEPLOY.md.
+        "BILLING": "true",
         "BETTER_AUTH_URL": "https://vane.cupo.la",
         "MOVED_FROM": "vane-web.canvardar.workers.dev",
         // Only this copy may appear in search results.

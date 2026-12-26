@@ -464,6 +464,66 @@
     letter-spacing: -0.01em;
   }
 
+  /* The price, as large as a reading, beside what it buys. */
+  #pricing {
+    scroll-margin-top: 3rem;
+  }
+  .offer {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 0 clamp(2rem, 5vw, 4.5rem);
+  }
+  .offer > .sky {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: clamp(1.5rem, 2.6vw, 2.25rem) clamp(1.5rem, 2.6vw, 2.25rem) 0;
+    overflow: hidden;
+    border-radius: 2px;
+  }
+  .offer .display {
+    font-size: clamp(4.5rem, 9.5vw, 8rem);
+    white-space: nowrap;
+  }
+  .offer .display span {
+    color: var(--on-sky-soft);
+    font-size: 0.22em;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+  .offer .display + p {
+    margin: 1rem 0 3rem;
+    text-wrap: pretty;
+  }
+  .offer .plinth {
+    margin-top: auto;
+  }
+  .offer li {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    padding: 1.125rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .offer li:first-child {
+    border-top: 1px solid var(--ink);
+  }
+  /* The other way to have it, for who looks for it. */
+  .aside {
+    margin-top: 1.25rem;
+    color: var(--soft);
+    font-size: 0.8125rem;
+    text-align: right;
+  }
+  .aside a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.3em;
+  }
+  .aside a:hover {
+    color: var(--ink);
+  }
+
   /* The last screen: the sky again, and the same block of ground at its horizon. */
   .last {
     display: grid;
@@ -529,6 +589,13 @@
     }
     .readings {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .offer {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 1.75rem;
+    }
+    .aside {
+      text-align: left;
     }
   }
 

@@ -12,13 +12,14 @@ import { currentStatus, headline, overallStatus } from "@/lib/status";
 export default async function Projects({
   searchParams,
 }: {
-  searchParams: Promise<{ confirming?: string }>;
+  searchParams: Promise<{ checkout?: string }>;
 }) {
   const user = await requireUser();
   const projects = await listProjects(user.id);
-  const confirming = (await searchParams).confirming !== undefined;
+  const { checkout } = await searchParams;
   // Without a project there is nothing to list, and one thing to do.
-  if (projects.length === 0) redirect(confirming ? "/new?confirming" : "/new");
+  if (projects.length === 0)
+    redirect(checkout ? `/new?checkout=${encodeURIComponent(checkout)}` : "/new");
   const services = projects.flatMap((project) => project.services);
 
   return (
@@ -27,7 +28,7 @@ export default async function Projects({
       <Band status={services.length > 0 ? overallStatus(services) : "up"}>
         <h1 className="display text-[2.75rem]">Projects</h1>
       </Band>
-      <PlanNotice confirming={confirming} />
+      <PlanNotice checkout={checkout} />
 
       <main className="sp-wrap pt-10 pb-24">
         <ul className="wall">
