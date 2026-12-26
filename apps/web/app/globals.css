@@ -464,6 +464,35 @@
     letter-spacing: -0.01em;
   }
 
+  /* The price, as large as a reading, beside what it buys. */
+  .pricing {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3rem 2rem;
+    padding-top: 0.875rem;
+    border-top: 1px solid var(--ink);
+  }
+  .pricing .display {
+    font-size: clamp(4.5rem, 11vw, 10rem);
+    white-space: nowrap;
+  }
+  .pricing .display span {
+    color: var(--soft);
+    font-size: 0.2em;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+  .pricing .display + p {
+    max-width: 24rem;
+    margin-top: 1.25rem;
+    color: var(--soft);
+    text-wrap: pretty;
+  }
+  .pricing li {
+    padding: 1.125rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
   /* The last screen: the sky again, and the same block of ground at its horizon. */
   .last {
     display: grid;
@@ -529,6 +558,9 @@
     }
     .readings {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .pricing {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 

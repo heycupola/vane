@@ -6,6 +6,7 @@ import * as plan from "./plan";
 const MIGRATIONS = new URL("../../../packages/db/migrations/", import.meta.url);
 let sqlite: Database;
 let subscriptions: object[] = [];
+let webhookSecret: string | undefined;
 
 /** As much of D1 as billing uses. */
 function prepare(sql: string) {
@@ -23,12 +24,19 @@ const batch = (statements: ReturnType<typeof prepare>[]) =>
   Promise.all(statements.map((statement) => statement.run()));
 
 mock.module("@opennextjs/cloudflare", () => ({
-  getCloudflareContext: () => ({ env: { DB: { prepare, batch }, AUTUMN_SECRET_KEY: "k" } }),
+  getCloudflareContext: () => ({
+    env: {
+      DB: { prepare, batch },
+      AUTUMN_SECRET_KEY: "k",
+      AUTUMN_WEBHOOK_SECRET: webhookSecret,
+    },
+  }),
 }));
 mock.module("./plan", () => ({ ...plan, BILLING: true }));
 const { getPlan, refreshPlan } = await import("./billing");
 
 beforeEach(() => {
+  webhookSecret = "whsec_k";
   sqlite = new Database(":memory:");
   for (const name of readdirSync(MIGRATIONS).sort()) {
     sqlite.run(readFileSync(new URL(name, MIGRATIONS), "utf8"));
@@ -55,6 +63,22 @@ test("a new account is not live, and one from before billing has a week", async 
   const old = await getPlan("old");
   expect(old.paid).toBe(false);
   expect(days(old)).toBe(7);
+});
+
+test("nobody loses their page while they cannot pay, and nobody new gets one", async () => {
+  webhookSecret = undefined;
+  expect(await getPlan("old")).toEqual({ paid: false, liveUntil: Infinity });
+  expect(await getPlan("new")).toEqual({ paid: false, liveUntil: 0 });
+  // The status pages go by the rows: without one, an account is live.
+  expect(sqlite.query("SELECT user_id FROM plans").all()).toEqual([{ user_id: "new" }]);
+
+  // A project made in the meantime does not count as one from before billing.
+  sqlite.run(
+    "INSERT INTO projects (id, user_id, name, slug, created_at) VALUES (2, 'new', 2, 2, 0)",
+  );
+  webhookSecret = "whsec_k";
+  expect(days(await getPlan("old"))).toBe(7);
+  expect(await getPlan("new")).toEqual({ paid: false, liveUntil: 0 });
 });
 
 test("a plan that ends leaves a week, once", async () => {

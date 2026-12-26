@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { parseAlertUrl, sendAlert } from "@/lib/alerts";
 import { getAuth, requireUser } from "@/lib/auth";
 import { billingUrl } from "@/lib/autumn";
-import { getPlan } from "@/lib/billing";
+import { getPlan, paymentsOpen } from "@/lib/billing";
 import { db, now } from "@/lib/db";
 import {
   createHostname,
@@ -26,7 +26,7 @@ import { SITE_URL } from "@/lib/site";
 
 export type FormState = { error?: string } | null;
 
-const MAX_PROJECTS = 20;
+const MAX_PROJECTS = PLAN.projects;
 /** Per account, so nobody can fill a round of checks on their own. */
 const MAX_SERVICES = BILLING ? PLAN.services : 100;
 const MAX_DOMAINS = BILLING ? PLAN.domains : MAX_PROJECTS;
@@ -60,6 +60,7 @@ export async function signOut() {
 /** To checkout, or to the billing portal for someone who already has the plan. */
 export async function openBilling(): Promise<FormState> {
   const user = await requireUser();
+  if (!paymentsOpen()) return { error: "Payment is not available yet." };
   let url: string;
   try {
     url = await billingUrl(user, SITE_URL);
