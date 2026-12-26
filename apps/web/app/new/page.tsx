@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "New project", robots: { index: false
 export default async function New({
   searchParams,
 }: {
-  searchParams: Promise<{ confirming?: string }>;
+  searchParams: Promise<{ checkout?: string }>;
 }) {
   const user = await requireUser();
   // Only someone who has a project has a list to go back to.
@@ -29,7 +29,7 @@ export default async function New({
 
   return (
     <div className="flex min-h-svh flex-col">
-      <PlanNotice confirming={(await searchParams).confirming !== undefined} />
+      <PlanNotice checkout={(await searchParams).checkout} first={first} />
       <main className="hero all min-h-0 flex-1">
         <div className="sky" />
         <nav aria-label="Vane">

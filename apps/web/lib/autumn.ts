@@ -62,6 +62,8 @@ export async function billingUrl(buyer: Buyer, origin: string): Promise<string> 
     success_url: paid,
     // Even with a card on file, nobody is charged before they have seen the price.
     redirect_mode: "always",
+    // Passed on to Stripe, whose page has no way back without it.
+    checkout_session_params: { cancel_url: `${origin}/dashboard?checkout=cancelled` },
   });
   return payment_url ?? paid;
 }

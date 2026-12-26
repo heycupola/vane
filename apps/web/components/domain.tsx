@@ -24,7 +24,7 @@ export async function Domain({ project }: { project: Project }) {
     <section className="domain pt-14 first:pt-0">
       <h2 className="head label">Custom domain</h2>
       {!project.domain && !paid && (
-        <p className="pt-4 text-[0.9375rem] text-soft">Included in the plan.</p>
+        <p className="pt-4 text-[0.9375rem] text-soft">Part of the plan. Go live to connect one.</p>
       )}
       {!project.domain && paid && (
         <ActionForm action={connectDomain} hidden={hidden} className="row">

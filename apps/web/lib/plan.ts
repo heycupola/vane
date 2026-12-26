@@ -13,6 +13,11 @@ export const PLAN = {
   domains: 1,
 };
 
+const count = (n: number, thing: string) => `${n} ${thing}${n === 1 ? "" : "s"}`;
+
+/** What the price includes, in half a sentence. */
+export const INCLUDES = `up to ${count(PLAN.services, "service")} and ${count(PLAN.domains, "custom domain")}`;
+
 /** How long an account stays live after its plan ends or a payment fails. */
 export const GRACE_DAYS = 7;
 

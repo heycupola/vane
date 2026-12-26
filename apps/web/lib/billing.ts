@@ -40,6 +40,9 @@ export const getPlan = cache(async (userId: string): Promise<Plan> => {
   return { paid: plan?.paid === 1, liveUntil: plan?.live_until ?? Infinity };
 });
 
+/** Whether an account's status pages are public. `apps/edge` asks the same of the row. */
+export const isLive = ({ paid, liveUntil }: Plan) => paid || liveUntil > now();
+
 /** Asks Autumn whether someone has paid and writes it down. */
 export async function refreshPlan(userId: string): Promise<boolean> {
   const paid = await hasPaid(userId);

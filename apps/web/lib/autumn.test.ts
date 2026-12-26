@@ -52,6 +52,7 @@ test("sends someone new to checkout", async () => {
       plan_id: "vane_hosted",
       success_url: "https://vane.dev/api/autumn/return",
       redirect_mode: "always",
+      checkout_session_params: { cancel_url: "https://vane.dev/dashboard?checkout=cancelled" },
     },
   });
 });

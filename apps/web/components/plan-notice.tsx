@@ -1,45 +1,106 @@
+import { Mark } from "@repo/ui/components/vane";
+import type { ReactNode } from "react";
 import { openBilling } from "@/app/dashboard/actions";
+import { Confirming, Once } from "@/components/checkout";
 import { ActionForm, SubmitButton } from "@/components/form";
 import { requireUser } from "@/lib/auth";
-import { getPlan, paymentsOpen } from "@/lib/billing";
-import { now } from "@/lib/db";
-import { GRACE_DAYS, PLAN } from "@/lib/plan";
+import { getPlan, isLive, paymentsOpen } from "@/lib/billing";
+import { GRACE_DAYS, INCLUDES, PLAN } from "@/lib/plan";
 
 const date = new Intl.DateTimeFormat("en", { day: "numeric", month: "long", timeZone: "UTC" });
 
-/** Says when an account's pages are not public, or soon will not be, and what to do about it. */
-export async function PlanNotice({ confirming = false }: { confirming?: boolean }) {
-  const { paid, liveUntil } = await getPlan((await requireUser()).id);
-  if (paid) return null;
-  const live = liveUntil > now();
+/**
+ * What an account has to know about its plan: how its pages go public, when they stop being so,
+ * and how a visit to checkout ended. An account that has paid sees nothing else here.
+ */
+export async function PlanNotice({
+  checkout,
+  first = false,
+}: {
+  /** How checkout ended, from the address it sends people back to. */
+  checkout?: string;
+  /** Whether there is no project yet, and so nothing to put online. */
+  first?: boolean;
+}) {
+  const plan = await getPlan((await requireUser()).id);
+
+  if (plan.paid) {
+    if (checkout !== "paid" && checkout !== "confirming") return null;
+    return (
+      <Bar
+        lead={
+          <>
+            <Mark status="up" className="mr-2 inline-block align-[-0.1em]" />
+            Payment received.
+          </>
+        }
+      >
+        {first
+          ? "Your status page goes online as soon as you create it."
+          : "Your status pages are online. For receipts or to cancel, open Billing below."}
+        <Once />
+      </Bar>
+    );
+  }
+  if (checkout === "confirming") return <Bar lead={<Confirming />} />;
+
   const open = paymentsOpen();
-  const say = confirming
-    ? "Confirming your payment. Reload in a minute."
-    : !live
-      ? "Not live."
-      : liveUntil === Infinity
-        ? "Live."
-        : `Live until ${date.format(liveUntil * 1000)}.`;
+  const live = isLive(plan);
+  if (first) {
+    return (
+      <Bar lead="Setting up is free.">
+        ${PLAN.price} a year puts all your projects online, with {INCLUDES}.
+        {!open && " Payment is not available yet."}
+      </Bar>
+    );
+  }
+  const cancelled = checkout === "cancelled";
   return (
-    <aside className="border-b border-line" aria-label="Plan">
-      <div className="sp-wrap flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-4">
-        <p>
-          <span className="font-medium">{say}</span>{" "}
-          {!confirming && (
-            <span className="text-soft">
-              ${PLAN.price} a year, {PLAN.services} services, your own domain.
-              {!open &&
-                (liveUntil === Infinity
-                  ? ` You have ${GRACE_DAYS} days to pay once payment is available.`
-                  : " Payment is not available yet.")}
-            </span>
-          )}
-        </p>
-        {!confirming && open && (
+    <Bar
+      lead={
+        cancelled
+          ? "Payment not completed. You have not been charged."
+          : !live
+            ? "Your status pages are not public yet."
+            : plan.liveUntil === Infinity
+              ? "Your status pages are public."
+              : `Your status pages go offline on ${date.format(plan.liveUntil * 1000)}.`
+      }
+      action={
+        open && (
           <ActionForm action={openBilling}>
             <SubmitButton className="button">{live ? "Stay live" : "Go live"}</SubmitButton>
           </ActionForm>
-        )}
+        )
+      }
+    >
+      ${PLAN.price} a year {live ? "keeps" : "puts"} all your projects online, with {INCLUDES}.
+      {!open &&
+        (plan.liveUntil === Infinity
+          ? ` You have ${GRACE_DAYS} days to pay once payment is available.`
+          : " Payment is not available yet.")}
+      {cancelled && <Once />}
+    </Bar>
+  );
+}
+
+function Bar({
+  lead,
+  action,
+  children,
+}: {
+  lead: ReactNode;
+  action?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <aside className="border-b border-line" aria-label="Plan">
+      <div className="sp-wrap flex min-h-18 flex-wrap items-center justify-between gap-x-8 gap-y-3 py-4">
+        <p role="status" className="max-w-[56rem] text-pretty">
+          <span className="font-medium">{lead}</span>{" "}
+          {children && <span className="text-soft">{children}</span>}
+        </p>
+        {action}
       </div>
     </aside>
   );
