@@ -465,6 +465,9 @@
   }
 
   /* The price, as large as a reading, beside what it buys. */
+  #pricing {
+    scroll-margin-top: 3rem;
+  }
   .pricing {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
