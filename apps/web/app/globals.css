@@ -577,7 +577,7 @@
   .tabs a:focus-visible {
     outline-offset: -4px;
   }
-  .tabs [aria-current="page"] {
+  .tabs a[aria-current="page"] {
     background: var(--page-ground);
     color: var(--page-ink);
     --focus: var(--page-focus);
