@@ -1,6 +1,6 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { cache } from "react";
-import { hasPaid } from "@/lib/autumn";
+import { type Account, getAccount } from "@/lib/autumn";
 import { db, now } from "@/lib/db";
 import { BILLING, GRACE_DAYS } from "@/lib/plan";
 
@@ -8,7 +8,7 @@ import { BILLING, GRACE_DAYS } from "@/lib/plan";
  * Until when someone who has not paid stays live, in Unix seconds. In the past, they are not.
  * Infinity is an account from before billing, while nobody can pay yet.
  */
-export type Plan = { paid: boolean; liveUntil: number };
+export type Plan = Account & { liveUntil: number };
 
 const GRACE_SECONDS = GRACE_DAYS * 86_400;
 
@@ -24,8 +24,8 @@ export function paymentsOpen(): boolean {
  * but not before it can pay: until then it has no row, and stays live.
  */
 export const getPlan = cache(async (userId: string): Promise<Plan> => {
-  if (!BILLING) return { paid: true, liveUntil: 0 };
-  const [, plans] = await db().batch<{ paid: number; live_until: number }>([
+  if (!BILLING) return { paid: true, domains: 0, liveUntil: 0 };
+  const [, plans] = await db().batch<{ paid: number; domains: number; live_until: number }>([
     db()
       .prepare(
         `INSERT OR IGNORE INTO plans (user_id, live_until)
@@ -34,29 +34,34 @@ export const getPlan = cache(async (userId: string): Promise<Plan> => {
          WHERE ?3 OR NOT has_projects`,
       )
       .bind(userId, now() + GRACE_SECONDS, paymentsOpen() ? 1 : 0),
-    db().prepare("SELECT paid, live_until FROM plans WHERE user_id = ?").bind(userId),
+    db().prepare("SELECT paid, domains, live_until FROM plans WHERE user_id = ?").bind(userId),
   ]);
   const plan = plans?.results[0];
-  return { paid: plan?.paid === 1, liveUntil: plan?.live_until ?? Infinity };
+  return {
+    paid: plan?.paid === 1,
+    domains: plan?.domains ?? 0,
+    liveUntil: plan?.live_until ?? Infinity,
+  };
 });
 
 /** Whether an account's status pages are public. `apps/edge` asks the same of the row. */
 export const isLive = ({ paid, liveUntil }: Plan) => paid || liveUntil > now();
 
-/** Asks Autumn whether someone has paid and writes it down. */
-export async function refreshPlan(userId: string): Promise<boolean> {
-  const paid = await hasPaid(userId);
+/** Asks Autumn what someone has paid for and writes it down. */
+export async function refreshPlan(userId: string): Promise<Account> {
+  const account = await getAccount(userId);
+  const { paid, domains } = account;
   await (
     paid
       ? db()
           .prepare(
-            `INSERT INTO plans (user_id, paid) SELECT id, 1 FROM "user" WHERE id = ?
-             ON CONFLICT DO UPDATE SET paid = 1`,
+            `INSERT INTO plans (user_id, paid, domains) SELECT id, 1, ?2 FROM "user" WHERE id = ?1
+             ON CONFLICT DO UPDATE SET paid = 1, domains = ?2`,
           )
-          .bind(userId)
+          .bind(userId, domains)
       : db()
           .prepare("UPDATE plans SET paid = 0, live_until = ? WHERE user_id = ? AND paid = 1")
           .bind(now() + GRACE_SECONDS, userId)
   ).run();
-  return paid;
+  return account;
 }

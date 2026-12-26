@@ -9,24 +9,28 @@ import { requireUser } from "@/lib/auth";
 import { getProject } from "@/lib/db";
 import { deleteProject } from "../../actions";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ checkout?: string }>;
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: `Settings · ${(await params).slug}` };
 }
 
 /** What is set once and then left alone: where the page is, who hears of trouble, and the way out. */
-export default async function SettingsPage({ params }: Props) {
+export default async function SettingsPage({ params, searchParams }: Props) {
   const user = await requireUser();
   const found = await getProject(user.id, (await params).slug);
   if (!found) notFound();
   const { project } = found;
+  const { checkout } = await searchParams;
 
   return (
     <>
-      <PlanNotice />
+      <PlanNotice checkout={checkout} />
       <main className="sp-wrap pt-10 pb-24">
-        <Domain project={project} />
+        <Domain project={project} waiting={checkout?.startsWith("domain-") ?? false} />
 
         <Alerts project={project} />
 

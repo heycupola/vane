@@ -88,7 +88,7 @@ Skip this to run Vane for free, with every account live. With billing on, anyone
 
 Payments go through [Autumn](https://useautumn.com), which runs on your Stripe account. Push with `--safe`, which only adds what is missing. A plain `atmn push` makes the organization match `autumn.config.ts`, and that may remove the plans of another product in it.
 
-1. Set the webhook addresses in `apps/web/autumn.config.ts` to your own, then create the plan and the webhooks. Without `--yes`, `push` only shows what it would change:
+1. Set the webhook addresses in `apps/web/autumn.config.ts` to your own, then create the plan, the extra custom domain it can be bought with and the webhooks. Without `--yes`, `push` only shows what it would change:
 
 ```sh
 cd apps/web

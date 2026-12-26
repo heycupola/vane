@@ -69,3 +69,12 @@ export const getProject = cache(async (userId: string, slug: string) => {
     notices: (notices?.results ?? []) as Notice[],
   };
 });
+
+/** How many projects of an account have a domain, connected or on its way. */
+export async function countDomains(userId: string): Promise<number> {
+  const row = await db()
+    .prepare("SELECT count(*) AS n FROM projects WHERE user_id = ? AND domain IS NOT NULL")
+    .bind(userId)
+    .first<{ n: number }>();
+  return row?.n ?? 0;
+}

@@ -1,5 +1,5 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { PLAN } from "@/lib/plan";
+import { EXTRA_DOMAIN, PLAN } from "@/lib/plan";
 
 /**
  * Payments through Autumn, which runs on Stripe. We call its API directly: its SDK answers with an
@@ -8,7 +8,12 @@ import { PLAN } from "@/lib/plan";
 
 type Customer = {
   subscriptions: { plan_id: string; status: string; past_due: boolean }[];
+  /** What was bought of each feature. One that never was is not in it. */
+  balances?: Record<string, { granted: number }>;
 };
+
+/** Whether an account has paid, and for how many domains on top of the plan. */
+export type Account = { paid: boolean; domains: number };
 
 export type Buyer = { id: string; name: string; email: string };
 
@@ -32,10 +37,48 @@ async function call<T>(path: string, body: object): Promise<T> {
 const hosted = ({ subscriptions }: Customer) =>
   subscriptions.find(({ plan_id, status }) => plan_id === PLAN.id && status === "active");
 
-/** Whether someone who has been to checkout has a plan with nothing overdue. */
-export async function hasPaid(userId: string): Promise<boolean> {
-  const plan = hosted(await call<Customer>("customers.get", { customer_id: userId }));
-  return plan !== undefined && !plan.past_due;
+const extraDomains = ({ balances }: Customer) => balances?.[EXTRA_DOMAIN.feature]?.granted ?? 0;
+
+/** What someone who has been to checkout has. A plan with something overdue is not paid. */
+export async function getAccount(userId: string): Promise<Account> {
+  const customer = await call<Customer>("customers.get", { customer_id: userId });
+  const plan = hosted(customer);
+  return { paid: plan !== undefined && !plan.past_due, domains: extraDomains(customer) };
+}
+
+/**
+ * Buys one more domain, or gives one up. The first goes through checkout. After that Autumn
+ * changes how many there are and charges the card it has, so the button has to say the price.
+ * Answers with where to send someone, if they have to do anything, and how many there will be.
+ */
+export async function changeDomains(
+  userId: string,
+  by: 1 | -1,
+  /** Where checkout sends people back to, once it has the new number and when they give up. */
+  back: { paid: (domains: number) => string; cancelled: string },
+): Promise<{ url: string | null; domains: number }> {
+  const customer = await call<Customer>("customers.get", { customer_id: userId });
+  const domains = Math.max(0, extraDomains(customer) + by);
+  const order = {
+    customer_id: userId,
+    plan_id: EXTRA_DOMAIN.id,
+    feature_quantities: [{ feature_id: EXTRA_DOMAIN.feature, quantity: domains }],
+  };
+  const bought = customer.subscriptions.some(
+    ({ plan_id, status }) => plan_id === EXTRA_DOMAIN.id && status === "active",
+  );
+  const { payment_url } = bought
+    ? await call<{ payment_url: string | null }>("billing.update", {
+        ...order,
+        redirect_mode: "if_required",
+      })
+    : await call<{ payment_url: string | null }>("billing.attach", {
+        ...order,
+        success_url: back.paid(domains),
+        redirect_mode: "always",
+        checkout_session_params: { cancel_url: back.cancelled },
+      });
+  return { url: payment_url, domains };
 }
 
 /**

@@ -24,8 +24,19 @@ export async function PlanNotice({
 }) {
   const plan = await getPlan((await requireUser()).id);
 
+  // "domain-2": the second domain on top of the plan was just paid for.
+  const domains = Number(checkout?.match(/^domain-(\d+)$/)?.[1] ?? 0);
+  if (plan.paid && domains > plan.domains) return <Bar lead={<Confirming domains={domains} />} />;
+  if (plan.paid && checkout === "cancelled") {
+    return (
+      <Bar lead="Payment not completed. You have not been charged.">
+        <Once />
+      </Bar>
+    );
+  }
+
   if (plan.paid) {
-    if (checkout !== "paid" && checkout !== "confirming") return null;
+    if (checkout !== "paid" && checkout !== "confirming" && !domains) return null;
     return (
       <Bar
         lead={
@@ -35,9 +46,11 @@ export async function PlanNotice({
           </>
         }
       >
-        {first
-          ? "Your status page goes online as soon as you create it."
-          : "Your status pages are online. For receipts or to cancel, open Billing below."}
+        {domains
+          ? "You can connect another domain now."
+          : first
+            ? "Your status page goes online as soon as you create it."
+            : "Your status pages are online. For receipts or to cancel, open Billing below."}
         <Once />
       </Bar>
     );

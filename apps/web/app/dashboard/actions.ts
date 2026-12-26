@@ -7,9 +7,9 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { parseAlertUrl, sendAlert } from "@/lib/alerts";
 import { getAuth, requireUser } from "@/lib/auth";
-import { billingUrl } from "@/lib/autumn";
-import { getPlan, paymentsOpen, refreshPlan } from "@/lib/billing";
-import { db, now } from "@/lib/db";
+import { billingUrl, changeDomains } from "@/lib/autumn";
+import { getPlan, paymentsOpen, type Plan, refreshPlan } from "@/lib/billing";
+import { countDomains, db, now } from "@/lib/db";
 import {
   createHostname,
   deleteHostname,
@@ -29,7 +29,6 @@ export type FormState = { error?: string } | null;
 const MAX_PROJECTS = PLAN.projects;
 /** Per account, so nobody can fill a round of checks on their own. */
 const MAX_SERVICES = BILLING ? PLAN.services : 100;
-const MAX_DOMAINS = BILLING ? PLAN.domains : MAX_PROJECTS;
 /** Shown at once, so the services are never far down the page. */
 const MAX_NOTICES = 5;
 /** How long someone may hold a domain without pointing it at us before others can claim it. */
@@ -71,12 +70,16 @@ export async function openBilling(): Promise<FormState> {
   redirect(url);
 }
 
-/** Whether the payment someone just made has arrived. The dashboard asks this until it has. */
-export async function confirmPayment(): Promise<boolean> {
+/**
+ * Whether the payment someone just made has arrived: for the plan, or for as many domains on top
+ * of it. The dashboard asks this until it has.
+ */
+export async function confirmPayment(domains = 0): Promise<boolean> {
   const user = await requireUser();
-  const paid = await refreshPlan(user.id);
-  if (paid) refresh();
-  return paid;
+  const account = await refreshPlan(user.id);
+  const arrived = account.paid && account.domains >= domains;
+  if (arrived) refresh();
+  return arrived;
 }
 
 export async function createProject(_: FormState, form: FormData): Promise<FormState> {
@@ -249,10 +252,60 @@ export async function saveLook(_: FormState, form: FormData): Promise<FormState>
   return null;
 }
 
+/** How many domains the projects of an account can have together. */
+const domainLimit = (plan: Plan) => (BILLING ? PLAN.domains + plan.domains : MAX_PROJECTS);
+
+/** Buys one more domain for a project that has none, once all the others are in use. */
+export async function buyDomain(_: FormState, form: FormData): Promise<FormState> {
+  const project = await ownProject(form);
+  const settings = `/dashboard/${encodeURIComponent(project.slug)}/settings`;
+  if (!BILLING || !paymentsOpen()) return { error: "Payment is not available yet." };
+  let to: string;
+  try {
+    // From Autumn, not from our own copy: a page that is out of date must not buy twice.
+    const plan = { ...(await getPlan(project.user_id)), ...(await refreshPlan(project.user_id)) };
+    if (!plan.paid) return { error: "Go live first." };
+    if ((await countDomains(project.user_id)) < domainLimit(plan)) {
+      refresh();
+      return null;
+    }
+    const { url, domains } = await changeDomains(project.user_id, 1, {
+      paid: (domains) =>
+        `${SITE_URL}/api/autumn/return?project=${encodeURIComponent(project.slug)}&domains=${domains}`,
+      cancelled: `${SITE_URL}${settings}?checkout=cancelled`,
+    });
+    if (!url) await refreshPlan(project.user_id);
+    to = url ?? `${settings}?checkout=domain-${domains}`;
+  } catch (error) {
+    console.error(error);
+    return { error: "We could not add a domain. Try again in a moment." };
+  }
+  refresh();
+  redirect(to);
+}
+
+/** Stops paying for a domain that no project uses. */
+export async function dropDomain(_: FormState, form: FormData): Promise<FormState> {
+  const project = await ownProject(form);
+  try {
+    const plan = { ...(await getPlan(project.user_id)), ...(await refreshPlan(project.user_id)) };
+    if (plan.domains > 0 && (await countDomains(project.user_id)) < domainLimit(plan)) {
+      await changeDomains(project.user_id, -1, { paid: () => SITE_URL, cancelled: SITE_URL });
+      await refreshPlan(project.user_id);
+    }
+  } catch (error) {
+    console.error(error);
+    return { error: "We could not change your plan. Try again in a moment." };
+  }
+  refresh();
+  return null;
+}
+
 export async function connectDomain(_: FormState, form: FormData): Promise<FormState> {
   const project = await ownProject(form);
   if (project.domain) return { error: "Remove the current domain first." };
-  if (!(await getPlan(project.user_id)).paid) return { error: "Go live first." };
+  const plan = await getPlan(project.user_id);
+  if (!plan.paid) return { error: "Go live first." };
   if (!domainsEnabled()) return { error: "Custom domains are not set up on this server yet." };
   const zone = getCloudflareContext().env.ZONE_NAME;
   const domain = parseDomain(String(form.get("domain") ?? "").trim(), zone);
@@ -271,13 +324,10 @@ export async function connectDomain(_: FormState, form: FormData): Promise<FormS
            WHERE id = ? AND domain IS NULL
              AND (SELECT count(*) FROM projects WHERE user_id = ? AND domain IS NOT NULL) < ?`,
         )
-        .bind(domain, now(), project.id, project.user_id, MAX_DOMAINS),
+        .bind(domain, now(), project.id, project.user_id, domainLimit(plan)),
     ]);
     if (!reserved?.meta.changes) {
-      return {
-        error:
-          "The plan includes one custom domain, and another project has it. Remove it there first.",
-      };
+      return { error: "Your other projects use all the domains you have." };
     }
   } catch (error) {
     if (isUnique(error)) return { error: "That domain is already connected to a project." };

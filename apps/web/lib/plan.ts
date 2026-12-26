@@ -13,6 +13,15 @@ export const PLAN = {
   domains: 1,
 };
 
+/** One more custom domain, on top of those in the plan. Autumn sells it as an add-on. */
+export const EXTRA_DOMAIN = {
+  id: "vane_domain",
+  /** What Autumn counts them as. */
+  feature: "domains",
+  /** US dollars a year. */
+  price: 5,
+};
+
 const count = (n: number, thing: string) => `${n} ${thing}${n === 1 ? "" : "s"}`;
 
 /** What the price includes, in half a sentence. */
