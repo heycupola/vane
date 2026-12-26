@@ -147,6 +147,40 @@
     color: inherit;
     font-size: 1.25rem;
   }
+  /*
+   * A new project is one question: its name. It is typed onto the sky in the type its status
+   * page will be headed with, over a line like a horizon, and gets smaller as it gets longer.
+   */
+  .door .naming {
+    display: grid;
+    width: min(100vw - 2 * var(--gutter), 46rem);
+    justify-items: center;
+    margin-top: 0;
+  }
+  .naming input {
+    --size: clamp(2.5rem, 7vw, 5.5rem);
+    width: 100%;
+    height: calc(1.3 * var(--size));
+    border-bottom: 1px solid color-mix(in oklab, var(--on-sky) 50%, transparent);
+    border-radius: 0;
+    font-size: calc(var(--size) * max(var(--fit, 1), 0.3));
+    text-align: center;
+    transition: border-color 0.15s;
+  }
+  .naming input::placeholder {
+    color: color-mix(in oklab, var(--on-sky) 46%, transparent);
+  }
+  .naming input:focus-visible {
+    border-color: var(--on-sky);
+    outline: none;
+  }
+  .naming .plinth {
+    margin-top: clamp(2rem, 5svh, 3.25rem);
+  }
+  /* The line for what went wrong is there from the start, so nothing moves when it is said. */
+  .naming p {
+    min-height: 1.5rem;
+  }
   .hero.all > footer {
     padding: 0 var(--gutter) 1.75rem;
     color: var(--on-sky-soft);
@@ -502,11 +536,51 @@
    * The dashboard. Its sky is a slit, and what is under it is set out as a table: one strong
    * rule under the column labels, a hairline under every row.
    */
+  .dash {
+    /* The page's own ground and ink, for what stands on a sky. There, they are the design's. */
+    --page-ground: var(--ground);
+    --page-ink: var(--ink);
+    --page-focus: var(--up);
+  }
   .band {
     --sun: 1.125rem;
     --sun-x: 62%;
     --sun-y: 44%;
     overflow: hidden;
+  }
+  /*
+   * The pages of a project stand on the horizon of its band. The one that is open is a piece of
+   * the ground, risen there, like the plinth on the first screen.
+   */
+  .tabs {
+    display: flex;
+    gap: 0.25rem;
+  }
+  /* They make the band 2.5rem taller. The sun stays where it stood, clear of the address. */
+  .band:has(.tabs) {
+    --sun-y: calc((100% - 2.5rem) * 0.44);
+  }
+  .tabs a {
+    display: flex;
+    align-items: center;
+    height: 2.75rem;
+    padding: 0 1.125rem;
+    border-radius: 2px 2px 0 0;
+    color: var(--on-sky-soft);
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    transition: color 0.15s;
+  }
+  .tabs a:hover {
+    color: var(--on-sky);
+  }
+  .tabs a:focus-visible {
+    outline-offset: -4px;
+  }
+  .tabs [aria-current="page"] {
+    background: var(--page-ground);
+    color: var(--page-ink);
+    --focus: var(--page-focus);
   }
   /* Where words will stand while a page is on its way: a bar in the ink of its line. */
   .wait {
@@ -531,29 +605,118 @@
   .row {
     padding: 1.125rem 0;
   }
-  .projects li,
-  .projects form,
   .services article,
   .services > form,
+  .services > .add,
   .domain > .row,
   .domain > form,
   .notices > article,
-  .notices > form,
-  .profile > form:first-of-type {
+  .notices > form {
     border-bottom: 1px solid var(--line);
   }
-  .projects {
-    --cols: minmax(0, 1fr) minmax(0, 1.4fr) 9.5rem;
+
+  /*
+   * The projects: a wall of windows, each onto the sky of one status page, with the vane where
+   * that page has it. A page that is up says so in a line. One that is not says it across its
+   * window.
+   */
+  .wall {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
   }
-  .projects ul {
-    border-top: 1px solid var(--ink);
+  /* A window measures its vane from its own width. */
+  .wall li {
+    container-type: inline-size;
   }
-  .projects a.row {
-    transition: background-color 0.15s;
+  .pane {
+    --U: 0.085cqw;
+    --sun: 3.4cqw;
+    --sun-x: 46%;
+    --sun-y: 34%;
+    --pivot-x: calc(100% - 1.25rem - 316 * var(--U));
+    --pivot-y: calc(100% - 246 * var(--U));
+    --cloud-wide: 0px;
+    display: flex;
+    aspect-ratio: 16 / 10;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    padding: 1.125rem 1.25rem 1.25rem;
+    border-radius: 2px;
   }
-  .projects a.row:hover {
-    background: color-mix(in oklab, var(--ink) 4%, transparent);
+  .pane:focus-visible {
+    outline-offset: -0.375rem;
   }
+  .pane .who {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    font-size: 1.0625rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  /* One line, so a long name never runs into the vane under it. */
+  .pane .who > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pane:hover .who > span {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.3em;
+  }
+  .pane img {
+    width: 1.5rem;
+    height: 1.5rem;
+    flex: none;
+    border-radius: 2px;
+    object-fit: cover;
+  }
+  .pane .rig {
+    position: absolute;
+    right: 1.25rem;
+    bottom: calc(152 * var(--U));
+    width: calc(410 * var(--U));
+    height: calc(410 * var(--U));
+  }
+  .pane .say {
+    max-width: 60%;
+    color: var(--on-sky-soft);
+    font-size: 0.9375rem;
+  }
+  .pane .say.display {
+    color: inherit;
+    font-size: clamp(1.5rem, 7.6cqw, 2.5rem);
+  }
+  /* The last window is the one that is not there yet. */
+  .pane.new {
+    /* Its line takes the place of a pixel of padding, so its words stand where a name does. */
+    padding: calc(1.125rem - 1px) calc(1.25rem - 1px);
+    border: 1px dashed var(--none);
+    color: var(--soft);
+    font-size: 1.0625rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    transition:
+      border-color 0.15s,
+      color 0.15s;
+  }
+  .pane.new:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+  .pane.new:focus-visible {
+    outline-offset: 3px;
+  }
+  /* A window, a preview or a design while it is on its way. */
+  .blank {
+    background: color-mix(in oklab, var(--ink) 6%, transparent);
+    box-shadow: none;
+  }
+
   .services {
     --cols: 13.5rem minmax(0, 1fr) 4rem 8.25rem 10.5rem;
   }
@@ -582,6 +745,26 @@
   .services summary + div {
     position: relative;
     z-index: 1;
+  }
+  /*
+   * The way to add a service is the last row: a line as tall as the form it opens, so nothing
+   * under it moves.
+   */
+  .services > .add {
+    width: 100%;
+    min-height: calc(4.75rem + 1px);
+    color: var(--soft);
+    font-size: 1.0625rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    text-align: left;
+    transition:
+      background-color 0.15s,
+      color 0.15s;
+  }
+  .services > .add:hover {
+    background: color-mix(in oklab, var(--ink) 4%, transparent);
+    color: var(--ink);
   }
   .domain {
     --cols: minmax(0, 1fr) auto;
@@ -619,12 +802,309 @@
     overflow-wrap: anywhere;
   }
 
+  /*
+   * The design page: the status page as it would look, and beside it what can be changed about
+   * that. Under both, the way to save it.
+   */
+  .look {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 21.5rem;
+    column-gap: 2.5rem;
+    align-items: start;
+  }
+  .viewer {
+    min-width: 0;
+  }
+  /* Beside what changes it, the preview stays in view while the rest of the page goes by. */
+  @media (width >= 64rem) and (height >= 44rem) {
+    .viewer {
+      position: sticky;
+      top: 1.5rem;
+    }
+  }
+  /*
+   * The preview is the top of the status page as a window 1100 wide shows it, drawn small. --px
+   * is one pixel of that window, and every length below is the one status.css gives at that
+   * width, in those pixels. Change both.
+   */
+  .pv {
+    container-type: inline-size;
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px var(--line);
+    background: var(--ground);
+    color: var(--ink);
+    pointer-events: none;
+    user-select: none;
+  }
+  .pv-page {
+    --px: calc(100cqw / 1100);
+    font-size: calc(16 * var(--px));
+  }
+  .pv-sky {
+    --U: calc(0.6116 * var(--px));
+    --sun: calc(22 * var(--px));
+    --sun-x: 58%;
+    --sun-y: 24%;
+    --pivot-x: calc(100% - 44 * var(--px) - 256 * var(--U));
+    --pivot-y: calc(100% - 246 * var(--U));
+    --cloud-wide: calc(1440 * var(--px));
+    overflow: hidden;
+  }
+  .pv-wrap {
+    margin-inline: calc(44 * var(--px));
+  }
+  .pv-sky .pv-wrap {
+    position: relative;
+    display: flex;
+    min-height: calc(432 * var(--px));
+    flex-direction: column;
+    justify-content: space-between;
+    padding: calc(24 * var(--px)) 0 calc(52 * var(--px));
+  }
+  .pv-bar {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: calc(16 * var(--px));
+  }
+  .pv-id {
+    display: flex;
+    min-width: 0;
+    max-width: calc(544 * var(--px));
+    gap: calc(14 * var(--px));
+  }
+  .pv-id > div {
+    min-width: 0;
+    align-self: baseline;
+  }
+  .pv-logo {
+    width: calc(40 * var(--px));
+    height: calc(40 * var(--px));
+    flex: none;
+    border-radius: 2px;
+    object-fit: cover;
+  }
+  .pv-logo + div {
+    padding-top: calc(5 * var(--px));
+  }
+  .pv-name {
+    font-size: calc(20 * var(--px));
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+  .pv-about {
+    margin-top: calc(2 * var(--px));
+    color: var(--on-sky-soft);
+    font-size: calc(15 * var(--px));
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+  .pv-data {
+    font-family: var(--mono);
+    font-size: calc(12 * var(--px));
+    letter-spacing: 0.01em;
+  }
+  .pv-link {
+    max-width: 100%;
+    margin-top: calc(8 * var(--px));
+    overflow: hidden;
+    color: var(--on-sky-soft);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
+    text-decoration-thickness: 1px;
+    text-overflow: ellipsis;
+    text-underline-offset: 0.3em;
+    white-space: nowrap;
+  }
+  .pv-bar > .pv-data {
+    color: var(--on-sky-soft);
+    white-space: nowrap;
+  }
+  .pv-say {
+    position: relative;
+    max-width: 7.6em;
+    font-size: calc(68.2 * var(--px));
+    overflow-wrap: anywhere;
+  }
+  .pv-rig {
+    position: absolute;
+    right: calc(-60 * var(--U));
+    bottom: calc(152 * var(--U));
+    width: calc(410 * var(--U));
+    height: calc(410 * var(--U));
+  }
+  .pv-main {
+    padding-top: calc(52 * var(--px));
+  }
+  .pv-axis,
+  .pv-row {
+    display: grid;
+    grid-template-columns:
+      calc(184 * var(--px)) minmax(0, 1fr) calc(72 * var(--px))
+      calc(132 * var(--px));
+    column-gap: calc(32 * var(--px));
+    align-items: center;
+  }
+  .pv-axis {
+    padding-bottom: calc(10 * var(--px));
+    color: var(--soft);
+  }
+  .pv-axis p {
+    display: flex;
+    grid-column: 2;
+    justify-content: space-between;
+  }
+  .pv-axis > span {
+    text-align: right;
+  }
+  .pv-row {
+    padding: calc(18 * var(--px)) 0;
+    border-top: 1px solid var(--line);
+  }
+  .pv-row:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+  .pv-n {
+    font-size: calc(17 * var(--px));
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+  .pv .ticks {
+    --tick: max(1px, 2 * var(--px));
+    --tick-h: calc(32 * var(--px));
+    --tick-cols: 90;
+  }
+  .pv-uptime {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .pv-state {
+    display: flex;
+    align-items: center;
+    gap: calc(8 * var(--px));
+    color: var(--soft);
+    font-size: calc(15 * var(--px));
+    white-space: nowrap;
+  }
+  .pv-state .mark {
+    font-size: calc(20 * var(--px));
+  }
+  .pv-state:is([data-status="degraded"], [data-status="down"]) {
+    color: inherit;
+    font-weight: 500;
+  }
+
+  /* Under the preview: the weather to see it in. It is tried out, never saved. */
+  .under {
+    display: flex;
+    min-height: 2.25rem;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    margin-top: 1rem;
+  }
+  .weather {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    color: var(--soft);
+  }
+  .weather .by-hand {
+    grid-template-columns: repeat(3, 2.5rem);
+  }
+
+  .controls {
+    display: grid;
+    row-gap: 2.75rem;
+  }
+  /*
+   * The designs: each a small piece of its clear sky with the vane on it. The one chosen is the
+   * one in a frame, and its name is over them.
+   */
+  .palette {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.625rem;
+    padding-top: 1.25rem;
+  }
+  .palette label {
+    cursor: pointer;
+  }
+  .swatch {
+    --U: 0.075px;
+    --sun: 0.25rem;
+    --sun-x: 30%;
+    --sun-y: 36%;
+    --pivot-x: 64%;
+    --pivot-y: calc(100% - 246 * var(--U));
+    --cloud-wide: 0px;
+    display: block;
+    aspect-ratio: 5 / 4;
+    overflow: hidden;
+    border-radius: 2px;
+  }
+  .swatch .rig {
+    position: absolute;
+    bottom: calc(152 * var(--U));
+    left: calc(64% - 94 * var(--U));
+    width: calc(410 * var(--U));
+    height: calc(410 * var(--U));
+  }
+  /* This small, the vane stands alone. The quarter it turns through would be a smudge. */
+  .swatch .arc,
+  .swatch .stops {
+    display: none;
+  }
+  .palette :checked + .swatch {
+    outline: 2px solid var(--page-ink);
+    outline-offset: 2px;
+  }
+  .palette :focus-visible + .swatch {
+    outline: 2px solid var(--page-focus);
+    outline-offset: 2px;
+  }
+
   /* What the status page says about the project. The picture is the size it is shown at there. */
   .profile {
-    --cols: 2.5rem minmax(0, 1.6fr) minmax(0, 1fr) auto;
+    display: grid;
+    row-gap: 0.75rem;
   }
-  .profile .row {
-    column-gap: 0.75rem;
+  .profile .head {
+    margin-bottom: 0.5rem;
+  }
+  .profile > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+  .profile [role="alert"] {
+    flex-basis: 100%;
+  }
+  /* Three lines, and a fourth when the words need one. Where a field cannot grow, it has four. */
+  .profile textarea {
+    height: auto;
+    min-height: calc(5.625rem + 2px);
+    padding-block: 0.5625rem;
+    resize: none;
+    field-sizing: content;
+  }
+  .picker {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--soft);
+    cursor: pointer;
+    transition: color 0.15s;
+  }
+  .picker:hover {
+    color: var(--ink);
   }
   .picture {
     display: grid;
@@ -636,12 +1116,11 @@
     border-radius: 2px;
     color: var(--soft);
     font-size: 1.125rem;
-    cursor: pointer;
     transition:
       border-color 0.15s,
       color 0.15s;
   }
-  .picture:hover {
+  .picker:hover .picture {
     border-color: var(--ink);
     color: var(--ink);
   }
@@ -659,51 +1138,26 @@
   }
 
   /*
-   * The designs: each a small piece of its clear sky with the vane on it, five to a row. The
-   * one in force is the one in a frame.
+   * What was changed is said at the foot of the window, where saving it is at hand from anywhere
+   * on the page. With nothing to save the bar keeps its place and is not shown, so nothing moves
+   * when there is.
    */
-  .designs form {
-    /* The page's own ink, for the frame: inside a small sky, ink is the design's. */
-    --frame: var(--ink);
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 1.75rem 1.25rem;
-    padding-top: 1.5rem;
+  .savebar {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    height: 4.25rem;
+    margin-top: 2.5rem;
+    border-top: 1px solid var(--ink);
+    background: var(--ground);
   }
-  .designs button {
-    display: grid;
-    gap: 0.75rem;
-    color: var(--soft);
-    text-align: left;
-    transition: color 0.15s;
-  }
-  .designs button:hover,
-  .designs [aria-pressed="true"] {
-    color: var(--ink);
-  }
-  .designs .sky {
-    --U: 0.15px;
-    --sun: 0.4375rem;
-    --sun-x: 30%;
-    --sun-y: 36%;
-    --pivot-x: calc(100% - 0.75rem - 316 * var(--U));
-    --pivot-y: calc(100% - 246 * var(--U));
-    --cloud-wide: 0px;
-    display: block;
-    height: 5.5rem;
-    overflow: hidden;
-    border-radius: 2px;
-  }
-  .designs [aria-pressed="true"] .sky {
-    outline: 2px solid var(--frame);
-    outline-offset: 2px;
-  }
-  .designs .rig {
-    position: absolute;
-    right: 0.75rem;
-    bottom: calc(152 * var(--U));
-    width: calc(410 * var(--U));
-    height: calc(410 * var(--U));
+  .savebar[data-shown="false"] {
+    visibility: hidden;
   }
 
   /* Auto, or one of the three directions. The one in force is the one in a frame. */
@@ -744,15 +1198,6 @@
 
   /* Too narrow for the table: each row is a block, as on the status page. */
   @media (width < 72rem) {
-    .projects {
-      --cols: minmax(0, 1fr) auto;
-    }
-    .projects a.row {
-      row-gap: 0.25rem;
-    }
-    .projects a.row > .sp-state {
-      grid-area: 1 / 2;
-    }
     .services {
       --cols: minmax(0, 1fr) auto;
     }
@@ -792,11 +1237,31 @@
     .notices textarea {
       grid-column: 1 / -1;
     }
-    .designs form {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  /* Too narrow for three windows in a row, or for the preview and what changes it side by side. */
+  @media (width < 64rem) {
+    .wall {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .look {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 2.5rem;
+    }
+    .palette {
+      grid-template-columns: repeat(10, minmax(0, 1fr));
     }
   }
   @media (max-width: 40rem) {
+    .wall {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    /* One under the other, the window that is not there yet is as tall as its words. */
+    .pane.new {
+      aspect-ratio: auto;
+    }
+    .palette {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
     .services > form .row,
     .domain > form .row {
       --cols: minmax(0, 1fr);
@@ -807,24 +1272,12 @@
       --cols: minmax(0, 1fr);
       row-gap: 0.75rem;
     }
-    .profile .row {
-      --cols: 2.5rem minmax(0, 1fr);
-      row-gap: 0.5rem;
-    }
-    .profile .row > :nth-child(n + 3) {
-      grid-column: 1 / -1;
-    }
-    .designs form {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .services > form .button,
-    .domain > form .button,
-    .profile .button,
-    .projects form .button {
+    .services > form .row > div,
+    .domain > form .button {
       justify-self: stretch;
     }
-    .projects form .row {
-      row-gap: 0.5rem;
+    .services > form .button {
+      flex: 1;
     }
   }
 

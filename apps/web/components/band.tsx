@@ -10,6 +10,7 @@ export function Band({
   status,
   design,
   inside = false,
+  tabs,
   children,
 }: {
   status: Status;
@@ -17,12 +18,14 @@ export function Band({
   inside?: boolean;
   /** The design of the project the page is about. */
   design?: Design | null;
+  /** The pages of the project the band is over. They stand on its horizon. */
+  tabs?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <header className="sky band" data-status={status} data-design={design ?? undefined}>
       <div className="sp-wrap">
-        <nav className="flex items-center justify-between gap-6 pt-5">
+        <nav className="flex items-center justify-between gap-6 pt-5" aria-label="Vane">
           <PageLink href="/dashboard" aria-label="Vane">
             <Lockup className="h-7.5" />
           </PageLink>
@@ -37,9 +40,12 @@ export function Band({
             </form>
           </div>
         </nav>
-        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3 pt-7 pb-7">
+        <div
+          className={`flex flex-wrap items-end justify-between gap-x-8 gap-y-3 pt-7 ${tabs ? "pb-6" : "pb-7"}`}
+        >
           {children}
         </div>
+        {tabs}
       </div>
     </header>
   );

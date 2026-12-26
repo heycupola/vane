@@ -1,11 +1,10 @@
 import type { Project } from "@repo/db";
-import { pageAddress } from "@/lib/domains";
+import { pageUrl } from "@/lib/domains";
 import { CopyButton } from "./copy-button";
 
 /** The project's status as a picture for its README. */
 export function Badge({ project }: { project: Project }) {
-  const address = pageAddress(project);
-  const page = `${address.startsWith("localhost") ? "http" : "https"}://${address}`;
+  const page = pageUrl(project);
   // A bracket in the name would end the text early.
   const name = project.name.replace(/[[\]\\]/g, "\\$&");
   const markdown = `[![${name} status](${page}/badge.svg)](${page})`;
