@@ -1,5 +1,5 @@
 import { DESIGNS, HISTORY_DAYS } from "@repo/db";
-import { BILLING, PLAN } from "@/lib/plan";
+import { BILLING, EXTRA_DOMAIN, PLAN } from "@/lib/plan";
 import { DESCRIPTION, REPO_URL, SITE_URL } from "@/lib/site";
 
 export const dynamic = "force-static";
@@ -13,7 +13,7 @@ export function GET() {
 
 - Checks: every URL is requested once a minute. Two failed tries in a row mark it down.
 - Manual override: any service can be set to operational, degraded or down by hand.
-- Address: every project gets an address on this site and can have one custom domain, with its certificate.
+- Address: every project gets an address on this site and can have custom domains, with their certificates.
 - History: ${HISTORY_DAYS} days of uptime and incidents, written by the checks.
 - Notices: the owner can post planned maintenance or word on an incident, with a start and an end.
 - Alerts: a Slack, Discord or other webhook hears when a service changes status.
@@ -22,7 +22,7 @@ export function GET() {
 - Status pages are a single HTML file with no JavaScript.
 - Status is shown by direction as well as colour: up, leaning, flat.
 - Sign-in is with GitHub.
-${BILLING ? `- Hosting costs $${PLAN.price} a year for up to ${PLAN.services} services and a custom domain. Setting up is free; pages go live once paid.\n` : ""}- The code is MIT licensed and runs on Cloudflare Workers and D1, so it can be self-hosted.
+${BILLING ? `- Hosting costs $${PLAN.price} a year for up to ${PLAN.services} services and a custom domain. Each extra domain is $${EXTRA_DOMAIN.price} a year. Setting up is free; pages go live once paid.\n` : ""}- The code is MIT licensed and runs on Cloudflare Workers and D1, so it can be self-hosted.
 
 ## Links
 

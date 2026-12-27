@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Credit } from "@/components/credit";
 import { Example } from "@/components/example";
 import { Skies } from "@/components/skies";
-import { BILLING, PLAN } from "@/lib/plan";
+import { BILLING, EXTRA_DOMAIN, PLAN } from "@/lib/plan";
 import { CUPOLA_URL, DESCRIPTION, REPO_URL, SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
@@ -27,7 +27,7 @@ const READINGS = [
 /** What the price includes. */
 const INCLUDED = [
   `${PLAN.services} services, checked every minute`,
-  `${PLAN.domains} custom domain, with its certificate`,
+  `${PLAN.domains} custom domain, $${EXTRA_DOMAIN.price} a year for each extra one`,
   `${HISTORY_DAYS} days of uptime and incidents`,
   "Alerts to Slack, Discord or a webhook",
   `${DESIGNS.length + 1} designs and your own picture`,

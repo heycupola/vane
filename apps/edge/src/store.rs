@@ -13,6 +13,16 @@ struct Heartbeat {
 const LIVE: &str = "NOT EXISTS (SELECT 1 FROM plans
     WHERE plans.user_id = projects.user_id AND paid = 0 AND live_until <= ?)";
 
+/// Whether a domain is among those its owner pays for: the one in the plan and those bought on top
+/// of it, oldest first. The others wait until they are paid for. The one in the plan is
+/// `PLAN.domains` in `apps/web/lib/plan.ts`, and `apps/web/lib/db.ts` asks the same.
+const COVERED: &str = "NOT EXISTS (SELECT 1 FROM projects AS mine
+    JOIN plans ON plans.user_id = mine.user_id
+    WHERE mine.id = domains.project_id AND plans.paid = 1 AND 1 + plans.domains < (
+        SELECT count(*) FROM domains AS other JOIN projects AS theirs ON theirs.id = other.project_id
+        WHERE theirs.user_id = mine.user_id
+          AND (other.created_at, other.domain) <= (domains.created_at, domains.domain)))";
+
 fn int(value: i64) -> D1Type<'static> {
     // D1 takes numbers as doubles; Unix seconds fit exactly.
     D1Type::Real(value as f64)
@@ -20,8 +30,14 @@ fn int(value: i64) -> D1Type<'static> {
 
 pub async fn page(db: &D1Database, target: &Target, root: &str, now: i64) -> Result<Option<Page>> {
     let (named, key) = match target {
-        Target::Slug(slug) => ("slug = ?", slug),
-        Target::Domain(domain) => ("domain = ? AND domain_status = 'active'", domain),
+        Target::Slug(slug) => ("slug = ?".to_owned(), slug),
+        Target::Domain(domain) => (
+            format!(
+                "id = (SELECT project_id FROM domains
+                 WHERE domain = ? AND status = 'active' AND {COVERED})"
+            ),
+            domain,
+        ),
     };
     let Some(project) = db
         .prepare(format!(
@@ -111,11 +127,13 @@ pub async fn checks(db: &D1Database, now: i64) -> Result<Vec<Check>> {
 pub async fn receivers(db: &D1Database, projects: &[&str]) -> Result<Vec<Receiver>> {
     // One JSON list, because D1 takes at most 100 values in a query.
     let ids = serde_json::to_string(projects)?;
-    db.prepare(
+    db.prepare(format!(
         "SELECT id, name, slug, alert_url,
-                CASE WHEN domain_status = 'active' THEN domain END AS domain
-         FROM projects WHERE alert_url IS NOT NULL AND id IN (SELECT value FROM json_each(?))",
-    )
+                (SELECT domain FROM domains
+                 WHERE project_id = projects.id AND status = 'active' AND {COVERED}
+                 ORDER BY created_at, domain LIMIT 1) AS domain
+         FROM projects WHERE alert_url IS NOT NULL AND id IN (SELECT value FROM json_each(?))"
+    ))
     .bind_refs(&D1Type::Text(&ids))?
     .all()
     .await?

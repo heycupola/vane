@@ -1,5 +1,5 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { PLAN } from "@/lib/plan";
+import { EXTRA_DOMAIN, PLAN } from "@/lib/plan";
 
 /**
  * Payments through Autumn, which runs on Stripe. We call its API directly: its SDK answers with an
@@ -8,7 +8,12 @@ import { PLAN } from "@/lib/plan";
 
 type Customer = {
   subscriptions: { plan_id: string; status: string; past_due: boolean }[];
+  /** What was bought of each feature. One that never was is not in it. */
+  balances?: Record<string, { granted: number }>;
 };
+
+/** Whether an account has paid, and for how many domains on top of the plan. */
+export type Account = { paid: boolean; domains: number };
 
 export type Buyer = { id: string; name: string; email: string };
 
@@ -32,10 +37,56 @@ async function call<T>(path: string, body: object): Promise<T> {
 const hosted = ({ subscriptions }: Customer) =>
   subscriptions.find(({ plan_id, status }) => plan_id === PLAN.id && status === "active");
 
-/** Whether someone who has been to checkout has a plan with nothing overdue. */
-export async function hasPaid(userId: string): Promise<boolean> {
-  const plan = hosted(await call<Customer>("customers.get", { customer_id: userId }));
-  return plan !== undefined && !plan.past_due;
+const extraDomains = ({ balances }: Customer) => balances?.[EXTRA_DOMAIN.feature]?.granted ?? 0;
+
+const holds = ({ subscriptions }: Customer, plan: string) =>
+  subscriptions.some(({ plan_id }) => plan_id === plan);
+
+/** What someone who has been to checkout has. A plan with something overdue is not paid. */
+export async function getAccount(userId: string): Promise<Account> {
+  const customer = await call<Customer>("customers.get", { customer_id: userId });
+  const plan = hosted(customer);
+  // Domains are no use without the plan, so nobody goes on paying for them after it has ended.
+  if (!holds(customer, PLAN.id) && holds(customer, EXTRA_DOMAIN.id)) {
+    await call("billing.update", {
+      customer_id: userId,
+      plan_id: EXTRA_DOMAIN.id,
+      cancel_action: "cancel_immediately",
+    }).catch(console.error);
+  }
+  return { paid: plan !== undefined && !plan.past_due, domains: extraDomains(customer) };
+}
+
+/**
+ * Changes how many domains someone pays for on top of the plan. The first time goes through
+ * checkout. After that Autumn charges the card it has, or takes what is left of the year off the
+ * next bill, so whoever calls this has asked first. Answers with where to send someone, if they
+ * have to do anything.
+ */
+export async function setDomains(
+  userId: string,
+  domains: number,
+  /** Where checkout sends people back to, once they have paid and when they give up. */
+  back: { paid: string; cancelled: string },
+): Promise<string | null> {
+  const customer = await call<Customer>("customers.get", { customer_id: userId });
+  const order = {
+    customer_id: userId,
+    plan_id: EXTRA_DOMAIN.id,
+    feature_quantities: [{ feature_id: EXTRA_DOMAIN.feature, quantity: domains }],
+  };
+  const { payment_url } = holds(customer, EXTRA_DOMAIN.id)
+    ? await call<{ payment_url: string | null }>("billing.update", {
+        ...order,
+        redirect_mode: "if_required",
+      })
+    : await call<{ payment_url: string | null }>("billing.attach", {
+        ...order,
+        success_url: back.paid,
+        redirect_mode: "always",
+        checkout_session_params: { cancel_url: back.cancelled },
+      });
+  return payment_url;
 }
 
 /**

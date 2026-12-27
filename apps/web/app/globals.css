@@ -40,6 +40,31 @@
     box-shadow: inset 0 0 0 1px var(--soft);
   }
 
+  /* The question before something that costs or deletes. */
+  .ask {
+    width: min(26rem, calc(100vw - 2.5rem));
+    margin: auto;
+    border-radius: 2px;
+    background: var(--ground);
+    box-shadow: 0 0 0 1px var(--line);
+    color: var(--ink);
+    font-size: 1rem;
+    text-align: left;
+    white-space: normal;
+  }
+  .ask::backdrop {
+    background: rgb(0 0 0 / 0.5);
+  }
+  .ask > div {
+    display: grid;
+    gap: 1.5rem;
+    padding: 1.5rem;
+  }
+  .ask p {
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+  }
+
   .field {
     width: 100%;
     min-width: 0;
@@ -676,6 +701,7 @@
   .services > form,
   .services > .add,
   .domain > .row,
+  .domain > article,
   .domain > form,
   .notices > article,
   .notices > form {
@@ -1293,7 +1319,8 @@
       --cols: minmax(0, 1fr) minmax(0, 1.6fr) auto;
       column-gap: 0.5rem;
     }
-    .domain > .row {
+    .domain > .row,
+    .domain > article .row {
       --cols: minmax(0, 1fr);
       row-gap: 1.25rem;
     }

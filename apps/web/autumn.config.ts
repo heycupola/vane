@@ -1,8 +1,16 @@
-import { atmn, plan, webhook } from "atmn";
-import { PLAN } from "./lib/plan";
+import { atmn, feature, plan, webhook } from "atmn";
+import { EXTRA_DOMAIN, PLAN } from "./lib/plan";
 
 /** Push this with `--safe`, which only adds what is missing. */
 export default atmn({
+  features: [
+    feature({
+      featureId: EXTRA_DOMAIN.feature,
+      name: "Extra custom domains",
+      type: "metered",
+      consumable: false,
+    }),
+  ],
   plans: [
     plan({
       planId: PLAN.id,
@@ -11,6 +19,25 @@ export default atmn({
       name: "Vane, hosted",
       group: "vane",
       price: { amount: PLAN.price, interval: "year" },
+    }),
+    plan({
+      planId: EXTRA_DOMAIN.id,
+      versionSlug: "v1",
+      active: true,
+      name: "Vane, extra domain",
+      addOn: true,
+      items: [
+        {
+          featureId: EXTRA_DOMAIN.feature,
+          included: 0,
+          price: {
+            amount: EXTRA_DOMAIN.price,
+            billingUnits: 1,
+            billingMethod: "prepaid",
+            interval: "year",
+          },
+        },
+      ],
     }),
   ],
   webhooks: [

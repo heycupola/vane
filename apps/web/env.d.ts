@@ -10,4 +10,6 @@ interface CloudflareEnv {
   AUTUMN_WEBHOOK_SECRET?: string;
   CLOUDFLARE_API_TOKEN?: string;
   CLOUDFLARE_ZONE_ID?: string;
+  /** "pretend" takes domains without telling Cloudflare. For copies that nobody relies on. */
+  DOMAINS?: string;
 }

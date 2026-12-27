@@ -71,21 +71,18 @@ test("treats an already deleted hostname as deleted", async () => {
 });
 
 test("gives every project an address, and its own domain once that works", () => {
-  const project = { slug: "acme", domain: "status.acme.com" };
-  expect(pageAddress({ ...project, domain_status: "pending" })).toBe("vane.dev/s/acme");
-  expect(pageAddress({ ...project, domain_status: "active" })).toBe("status.acme.com");
+  expect(pageAddress({ slug: "acme", address: null })).toBe("vane.dev/s/acme");
+  expect(pageAddress({ slug: "acme", address: "status.acme.com" })).toBe("status.acme.com");
 });
 
 test("links to a page, and to its picture where its visitors get it", () => {
-  const project = { id: "p1", slug: "acme", domain: "status.acme.com", logo_at: 1700000000 };
-  expect(pageUrl({ ...project, domain_status: "pending" })).toBe("https://vane.dev/s/acme");
-  expect(pictureUrl({ ...project, domain_status: "pending" })).toBe(
-    "https://vane.dev/_vane/logo/p1?v=1700000000",
-  );
-  expect(pictureUrl({ ...project, domain_status: "active" })).toBe(
+  const project = { id: "p1", slug: "acme", address: null, logo_at: 1700000000 };
+  expect(pageUrl(project)).toBe("https://vane.dev/s/acme");
+  expect(pictureUrl(project)).toBe("https://vane.dev/_vane/logo/p1?v=1700000000");
+  expect(pictureUrl({ ...project, address: "status.acme.com" })).toBe(
     "https://status.acme.com/_vane/logo/p1?v=1700000000",
   );
-  expect(pictureUrl({ ...project, domain_status: "active", logo_at: null })).toBeNull();
+  expect(pictureUrl({ ...project, address: "status.acme.com", logo_at: null })).toBeNull();
 });
 
 test("only accepts a record that points at this very project", async () => {

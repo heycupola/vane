@@ -11,6 +11,7 @@ export function Once() {
   useEffect(() => {
     const url = new URL(window.location.href);
     url.searchParams.delete("checkout");
+    url.searchParams.delete("domain");
     window.history.replaceState(null, "", url);
   }, []);
   return null;
@@ -23,7 +24,7 @@ const EVERY_MS = 3000;
  * Asks after a payment until it is there, which brings the page along with it. Autumn may hear
  * from Stripe a moment after the person is back.
  */
-export function Confirming() {
+export function Confirming({ domains }: { domains?: number }) {
   const [late, setLate] = useState(false);
   useEffect(() => {
     let left = TRIES;
@@ -31,7 +32,7 @@ export function Confirming() {
     let timer: ReturnType<typeof setTimeout>;
     const ask = async () => {
       left--;
-      const paid = await confirmPayment().catch(() => false);
+      const paid = await confirmPayment(domains).catch(() => false);
       if (paid || gone) return;
       if (left > 0) timer = setTimeout(ask, EVERY_MS);
       else setLate(true);
@@ -41,7 +42,7 @@ export function Confirming() {
       gone = true;
       clearTimeout(timer);
     };
-  }, []);
+  }, [domains]);
   return late
     ? "We have not received your payment yet. It can take a few minutes. Reload to check again."
     : "Confirming your payment…";
