@@ -5,14 +5,17 @@
 //! Its pictures are `mail-*` in packages/ui, because no email client draws SVG or WebP reliably.
 
 use std::fmt::Write;
+use std::hash::{DefaultHasher, Hash, Hasher};
 
-use futures_util::{StreamExt, stream};
+use futures_util::future::{Either, select};
+use futures_util::pin_mut;
 use serde::{Deserialize, Serialize};
 use worker::{
-    D1Database, EmailAddress, Env, Result, SendEmail, SendEmailBuilder, Url, console_error,
+    AbortController, D1Database, Delay, Env, Fetch, Headers, Method, Request, RequestInit, Result,
+    Url, console_error,
 };
 
-use crate::check::{CONCURRENCY, Checked};
+use crate::check::{Checked, RETRY_AFTER, TIMEOUT, USER_AGENT};
 use crate::model::{Home, Receiver, Status};
 use crate::page::{date, date_time, duration, escape};
 use crate::store;
@@ -21,6 +24,7 @@ use crate::store;
 pub const HOURLY: i64 = 10;
 /// Services named in one email.
 const NAMED: usize = 20;
+const RESEND: &str = "https://api.resend.com/emails/batch";
 
 /// What an email is about. The website writes some of these: keep in step with `Mail` in
 /// apps/web/lib/mail.ts.
@@ -83,9 +87,10 @@ pub struct Due {
     pub mail: String,
 }
 
-/// Where emails come from and where their links go. A copy without `MAIL_FROM` sends none.
+/// Where emails come from and where their links go. A copy without `MAIL_FROM` or the secret
+/// `RESEND_API_KEY` sends none.
 pub struct Post {
-    binding: SendEmail,
+    key: String,
     from: String,
     reply_to: Option<String>,
     links: Links,
@@ -98,55 +103,190 @@ struct Links {
     site: String,
 }
 
+/// An email as Resend takes it.
+#[derive(Serialize)]
+struct Parcel {
+    from: String,
+    to: [String; 1],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    reply_to: Option<String>,
+    subject: String,
+    html: String,
+    text: String,
+}
+
+/// What Resend says about a batch it took. The ones listed here it did not.
+#[derive(Deserialize)]
+struct Receipt {
+    #[serde(default)]
+    errors: Vec<Refusal>,
+}
+
+#[derive(Deserialize)]
+struct Refusal {
+    index: usize,
+    message: String,
+}
+
+/// What Resend says when it takes none.
+#[derive(Deserialize)]
+struct Problem {
+    name: String,
+}
+
 impl Post {
     pub fn new(env: &Env) -> Option<Self> {
         let var = |name| env.var(name).ok().map(|value| value.to_string());
         Some(Post {
+            key: env.secret("RESEND_API_KEY").ok()?.to_string(),
             from: var("MAIL_FROM")?,
             reply_to: var("MAIL_REPLY_TO"),
             links: Links {
                 root: var("ROOT_DOMAIN")?,
                 site: var("SITE_URL")?,
             },
-            binding: env.send_email("EMAIL").ok()?,
         })
     }
 
-    /// Sends what is waiting. What cannot be sent now is tried again, less and less often, for a
-    /// day.
+    /// Sends what is waiting, in one request: a round can only make so many, and checks need them.
+    /// What cannot be sent now is tried again, less and less often, for a day.
     pub async fn deliver(&self, db: &D1Database, now: i64) -> Result<()> {
-        let due = store::due_mails(db, now).await?;
-        stream::iter(due)
-            .for_each_concurrent(CONCURRENCY, |due| async move {
-                // Never the address of whoever it is for.
-                if let Err(error) = self.send(db, &due, now).await {
-                    console_error!("could not send mail {}: {error}", due.id);
+        let mut due = Vec::new();
+        let mut parcels = Vec::new();
+        for one in store::due_mails(db, now).await? {
+            match self.parcel(db, &one).await {
+                Ok(parcel) => {
+                    parcels.push(parcel);
+                    due.push(one);
                 }
-            })
-            .await;
-        Ok(())
+                Err(error) => console_error!("could not write mail {}: {error}", one.id),
+            }
+        }
+        if due.is_empty() {
+            return Ok(());
+        }
+        let refusals = match self
+            .send(&parcels, &batch_key(&self.links.root, &due, now))
+            .await
+        {
+            Ok(refusals) => refusals,
+            Err(error) => {
+                console_error!("could not send {} mails: {error}", due.len());
+                return Ok(());
+            }
+        };
+        for refusal in &refusals {
+            if let Some(one) = due.get(refusal.index) {
+                // Never the address of whoever it is for.
+                let message = refusal.message.replace(&one.email, "the address");
+                console_error!("could not send mail {}: {message}", one.id);
+            }
+        }
+        store::mails_sent(db, &sent(&due, &refusals), now).await
     }
 
-    async fn send(&self, db: &D1Database, due: &Due, now: i64) -> Result<()> {
+    async fn parcel(&self, db: &D1Database, due: &Due) -> Result<Parcel> {
         let mail: Mail = serde_json::from_str(&due.mail)?;
         let homes = match mail {
             Mail::Live => store::homes(db, &due.user_id).await?,
             _ => Vec::new(),
         };
         let letter = letter(&mail, &homes, &self.links);
-        let message = SendEmailBuilder::new_with_email_address_and_str(
-            &EmailAddress::new("Vane", &self.from),
-            &due.email,
-            &letter.subject,
-        );
-        message.set_html(&html(&letter, &self.links.root));
-        message.set_text(&text(&letter));
-        if let Some(address) = &self.reply_to {
-            message.set_reply_to(address);
-        }
-        self.binding.send_with_builder(&message).await?;
-        store::mail_sent(db, &due.id, now).await
+        Ok(Parcel {
+            from: format!("Vane <{}>", self.from),
+            to: [due.email.clone()],
+            reply_to: self.reply_to.clone(),
+            html: html(&letter, &self.links.root),
+            text: text(&letter),
+            subject: letter.subject,
+        })
     }
+
+    /// Returns those that Resend refused. Tries twice, unless the first answer says that asking
+    /// again will not help. `key` keeps the second try from sending anything twice.
+    async fn send(&self, parcels: &[Parcel], key: &str) -> Result<Vec<Refusal>> {
+        let body = serde_json::to_string(parcels)?;
+        let mut last = false;
+        loop {
+            let problem = match answer(self.request(&body, key)?).await {
+                Some(Ok((200..300, text))) => {
+                    // They are on their way, whatever this says.
+                    return Ok(serde_json::from_str::<Receipt>(&text)
+                        .map(|receipt| receipt.errors)
+                        .unwrap_or_default());
+                }
+                Some(Ok((code, text))) => {
+                    // Its name only: the message can have an address in it.
+                    let name = serde_json::from_str::<Problem>(&text)
+                        .map(|problem| problem.name)
+                        .unwrap_or_default();
+                    last |= code < 500 && code != 429;
+                    format!("Resend answered {code} {name}")
+                }
+                Some(Err(error)) => format!("Resend did not answer: {error}"),
+                None => "Resend took too long".to_owned(),
+            };
+            if last {
+                return Err(problem.into());
+            }
+            last = true;
+            Delay::from(RETRY_AFTER).await;
+        }
+    }
+
+    fn request(&self, body: &str, key: &str) -> Result<Request> {
+        let headers = Headers::new();
+        headers.set("authorization", &format!("Bearer {}", self.key))?;
+        headers.set("content-type", "application/json")?;
+        headers.set("idempotency-key", key)?;
+        headers.set("user-agent", USER_AGENT)?;
+        // One bad address should not hold up the rest.
+        headers.set("x-batch-validation", "permissive")?;
+        let mut init = RequestInit::new();
+        init.with_method(Method::Post)
+            .with_headers(headers)
+            .with_body(Some(body.into()));
+        Request::new_with_init(RESEND, &init)
+    }
+}
+
+/// The status and the text a request is answered with, or `None` when that takes too long.
+async fn answer(request: Request) -> Option<Result<(u16, String)>> {
+    let controller = AbortController::default();
+    let signal = controller.signal();
+    let fetch = Fetch::Request(request);
+    let response = async {
+        let mut response = fetch.send_with_signal(&signal).await?;
+        Ok((response.status_code(), response.text().await?))
+    };
+    let timeout = Delay::from(TIMEOUT);
+    pin_mut!(response, timeout);
+    match select(response, timeout).await {
+        Either::Left((response, _)) => Some(response),
+        Either::Right(_) => {
+            controller.abort();
+            None
+        }
+    }
+}
+
+/// The same for the same emails in the same round, and for nothing else.
+fn batch_key(root: &str, due: &[Due], now: i64) -> String {
+    let mut hasher = DefaultHasher::new();
+    root.hash(&mut hasher);
+    for one in due {
+        one.id.hash(&mut hasher);
+    }
+    format!("vane-{now}-{:016x}", hasher.finish())
+}
+
+/// The ids of those that were not refused.
+fn sent<'a>(due: &'a [Due], refusals: &[Refusal]) -> Vec<&'a str> {
+    due.iter()
+        .enumerate()
+        .filter(|(index, _)| refusals.iter().all(|refusal| refusal.index != *index))
+        .map(|(_, one)| one.id.as_str())
+        .collect()
 }
 
 /// The news of a round for each project whose owner wants it by email. What they set by hand
@@ -862,5 +1002,35 @@ mod tests {
                 .2
                 .contains("It was down for 12 min.")
         );
+    }
+
+    fn due(id: &str) -> Due {
+        Due {
+            id: id.into(),
+            user_id: "u".into(),
+            email: "dana@acme.com".into(),
+            mail: r#"{"kind":"welcome"}"#.into(),
+        }
+    }
+
+    #[test]
+    fn only_what_resend_took_counts_as_sent() {
+        let waiting = [due("a"), due("b"), due("c")];
+        let receipt: Receipt = serde_json::from_str(
+            r#"{"data":[{"id":"1"},{"id":"2"}],"errors":[{"index":1,"message":"Invalid `to`"}]}"#,
+        )
+        .unwrap();
+        assert_eq!(sent(&waiting, &receipt.errors), ["a", "c"]);
+        let receipt: Receipt = serde_json::from_str(r#"{"data":[{"id":"1"}]}"#).unwrap();
+        assert_eq!(sent(&waiting, &receipt.errors), ["a", "b", "c"]);
+    }
+
+    #[test]
+    fn a_batch_is_known_by_its_mails_and_its_round() {
+        let key = batch_key("vane.dev", &[due("a"), due("b")], NOW);
+        assert_eq!(key, batch_key("vane.dev", &[due("a"), due("b")], NOW));
+        assert_ne!(key, batch_key("vane.dev", &[due("a")], NOW));
+        assert_ne!(key, batch_key("vane.dev", &[due("a"), due("b")], NOW + 60));
+        assert_ne!(key, batch_key("dev.vane.dev", &[due("a"), due("b")], NOW));
     }
 }

@@ -114,10 +114,11 @@ With billing on, the site also has `/privacy`, `/terms` and `/refunds`. They spe
 
 Skip this if nobody should get email: leave `MAIL_FROM` out of `vars` in `apps/edge/wrangler.jsonc`. Otherwise owners hear when a service goes down or comes back, and about their account, plan and domains.
 
-Emails go through Cloudflare's [Email Service](https://developers.cloudflare.com/email-service/). To reach anyone but your own verified addresses, the account needs the Workers Paid plan.
+Emails go through [Resend](https://resend.com). Its free plan sends 100 a day.
 
-1. In the Cloudflare dashboard, open **Compute → Email Service → Email Sending**, press **Onboard Domain** and choose `vane.example.com`. A subdomain keeps the strict DMARC record it adds away from the rest of your mail.
-2. Set `MAIL_FROM` to an address on it, and the same one in `allowed_sender_addresses`. Replies go to `MAIL_REPLY_TO`, which has to be a mailbox you read.
+1. In Resend, open **Domains**, add yours and set the DNS records it asks for.
+2. Set `MAIL_FROM` to an address on that domain. Replies go to `MAIL_REPLY_TO`, which has to be a mailbox you read.
+3. Under **API Keys**, create a key with **Sending access** for that domain only. In `apps/edge`, run `bunx wrangler secret put RESEND_API_KEY --env production`, and again with `--env dev`. Without it nothing is sent.
 
 What cannot be sent is tried again for a day, and the reason is in the logs of the edge worker.
 
