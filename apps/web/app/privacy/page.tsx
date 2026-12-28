@@ -46,10 +46,6 @@ export default function Privacy() {
           domains it has, and until when unpaid pages stay online. Your card goes to Stripe, and
           Vane never receives its number.
         </li>
-        <li>
-          <strong className="font-medium">Emails we send you.</strong> What each was about and when
-          it was sent.
-        </li>
       </ul>
       <p>
         What you put on a status page is public. Service URLs and the webhook address are not shown
@@ -69,17 +65,12 @@ export default function Privacy() {
         take payment, answer you, keep Vane running and comply with the law. We do not sell personal
         information.
       </p>
-      <p>
-        We email the address GitHub gives us about your account, services, plan and domains. The
-        emails come from notifications@vane.cupo.la. You can turn off those about services for each
-        project, in its settings under Alerts.
-      </p>
 
       <h2>Who processes it</h2>
       <ul>
         <li>
-          Cloudflare runs Vane and its database, sends the checks and emails, and serves the status
-          pages. It may keep standard request logs, such as IP address, time and browser.
+          Cloudflare runs Vane and its database, sends the checks, and serves the status pages. It
+          may keep standard request logs, such as IP address, time and browser.
         </li>
         <li>GitHub signs you in.</li>
         <li>
@@ -96,7 +87,6 @@ export default function Privacy() {
       <ul>
         <li>Daily check results and ended incidents: {HISTORY_DAYS} days.</li>
         <li>Notices with an end: until they end, or until you remove them.</li>
-        <li>Records of emails: 30 days after they were written.</li>
         <li>
           Everything else: until you delete it in the dashboard, or ask us to delete your account.
         </li>
