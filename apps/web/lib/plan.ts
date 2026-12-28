@@ -31,7 +31,7 @@ export const INCLUDES = `up to ${count(PLAN.services, "service")} and ${count(PL
 export const GRACE_DAYS = 7;
 
 /** How long after a payment someone can have it back, no questions asked. */
-export const REFUND_DAYS = 7;
+export const REFUND_DAYS = 14;
 
 /** Whether this copy charges for hosting. next.config.ts reads it from wrangler.jsonc. */
 export const BILLING = process.env.BILLING === "true";
