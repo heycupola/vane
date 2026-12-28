@@ -50,7 +50,7 @@ Under `env.production` in `apps/edge/wrangler.jsonc`:
   { "pattern": "vane.example.com/s/*", "zone_name": "example.com" },
   { "pattern": "vane.example.com/_vane/*", "zone_name": "example.com" },
 ],
-"vars": { "ROOT_DOMAIN": "vane.example.com" },
+"vars": { "ROOT_DOMAIN": "vane.example.com", "SITE_URL": "https://vane.example.com" },
 ```
 
 When a copy moves, put its old host in `MOVED_FROM` in `apps/web/wrangler.jsonc` and it redirects to the new one.
@@ -110,7 +110,18 @@ To charge for real, connect Stripe under **Deploy to Production** in Autumn, run
 
 With billing on, the site also has `/privacy`, `/terms` and `/refunds`. They speak for Cupola's hosted copy. Before you charge anyone, rewrite them in `apps/web/app`, and put your own name and address in `apps/web/lib/site.ts`.
 
-## 6. Deploy
+## 6. Email
+
+Skip this if nobody should get email: leave `MAIL_FROM` out of `vars` in `apps/edge/wrangler.jsonc`. Otherwise owners hear when a service goes down or comes back, and about their account, plan and domains.
+
+Emails go through Cloudflare's [Email Service](https://developers.cloudflare.com/email-service/). To reach anyone but your own verified addresses, the account needs the Workers Paid plan.
+
+1. In the Cloudflare dashboard, open **Compute → Email Service → Email Sending**, press **Onboard Domain** and choose `vane.example.com`. A subdomain keeps the strict DMARC record it adds away from the rest of your mail.
+2. Set `MAIL_FROM` to an address on it, and the same one in `allowed_sender_addresses`. Replies go to `MAIL_REPLY_TO`, which has to be a mailbox you read.
+
+What cannot be sent is tried again for a day, and the reason is in the logs of the edge worker.
+
+## 7. Deploy
 
 ```sh
 (cd apps/edge && bun run deploy)
@@ -121,7 +132,7 @@ Use `bun run deploy:dev` for the dev copy.
 
 To deploy production from GitHub on every push to `main`, add the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, then set the repository variable `DEPLOY` to `true`. That token needs to edit Workers and D1; it is not the one from step 4.
 
-## 7. Search
+## 8. Search
 
 The site's address in search results, link previews, `sitemap.xml` and `llms.txt` is `BETTER_AUTH_URL`. Only a copy with `SEARCHABLE` set to `true` may be indexed, which is `production`.
 

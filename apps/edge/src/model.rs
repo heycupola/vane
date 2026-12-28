@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::host::Target;
+
 /// Days shown on a status page. Keep in step with `HISTORY_DAYS` in packages/db.
 pub const HISTORY_DAYS: i64 = 90;
 
@@ -116,7 +118,7 @@ pub struct Notice {
     pub created_at: i64,
 }
 
-/// A project that wants to hear about changes.
+/// A project that had news, and who hears about it.
 #[derive(Debug, Deserialize)]
 pub struct Receiver {
     pub id: String,
@@ -124,7 +126,29 @@ pub struct Receiver {
     pub slug: String,
     /// Its own domain, once that works.
     pub domain: Option<String>,
-    pub alert_url: String,
+    pub alert_url: Option<String>,
+    /// Whether its owner wants an email too.
+    pub alert_email: u8,
+}
+
+impl Receiver {
+    pub fn target(&self) -> Target {
+        Target::of(&self.domain, &self.slug)
+    }
+}
+
+/// A project and where its status page is.
+#[derive(Debug, Deserialize)]
+pub struct Home {
+    pub name: String,
+    pub slug: String,
+    pub domain: Option<String>,
+}
+
+impl Home {
+    pub fn target(&self) -> Target {
+        Target::of(&self.domain, &self.slug)
+    }
 }
 
 #[derive(Debug)]

@@ -37,7 +37,7 @@ export default async function SettingsPage({ params, searchParams }: Props) {
           wanted={domain}
         />
 
-        <Alerts project={project} />
+        <Alerts project={project} email={user.email} />
 
         <Badge project={project} />
 

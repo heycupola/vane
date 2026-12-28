@@ -5,10 +5,12 @@ mod check;
 mod design;
 mod feed;
 mod host;
+mod mail;
 mod model;
 mod page;
 mod store;
 
+use check::Checked;
 use host::{Target, View};
 use model::Status;
 use worker::{
@@ -113,11 +115,43 @@ async fn run(env: &Env, now: i64) -> Result<()> {
     let db = env.d1("DB")?;
     let news = check::round(&db, now).await?;
     let root = env.var("ROOT_DOMAIN")?.to_string();
-    if let Err(error) = alert::send(&db, &news, &root).await {
+    let post = mail::Post::new(env);
+    if let Err(error) = tell(&db, &news, &root, post.is_some(), now).await {
         console_error!("could not send alerts: {error}");
+    }
+    if let Some(post) = post {
+        store::queue_timed(&db, now).await?;
+        post.deliver(&db, now).await?;
     }
     if now.rem_euclid(86_400) < 60 {
         store::prune(&db, now).await?;
+    }
+    Ok(())
+}
+
+/// Tells the owners of projects that had news: at their webhook, and in an email if `mails`.
+async fn tell(db: &D1Database, news: &[Checked], root: &str, mails: bool, now: i64) -> Result<()> {
+    if news.is_empty() {
+        return Ok(());
+    }
+    let mut projects: Vec<&str> = news
+        .iter()
+        .map(|one| one.check.project_id.as_str())
+        .collect();
+    projects.sort_unstable();
+    projects.dedup();
+    let receivers = store::receivers(db, &projects).await?;
+    if mails {
+        let since = store::recovered(db, now).await?;
+        let services = mail::services(news, &receivers, &since, root, now);
+        // A webhook should hear even when this does not work.
+        if let Err(error) = store::queue_services(db, &services, now).await {
+            console_error!("could not queue mails: {error}");
+        }
+    }
+    let refused = alert::send(news, &receivers, root).await;
+    if mails && !refused.is_empty() {
+        store::queue_webhooks(db, &mail::webhooks(&refused), now).await?;
     }
     Ok(())
 }
@@ -234,7 +268,8 @@ async fn logo(req: &Request, env: &Env, project: &str) -> Result<Response> {
     Ok(response)
 }
 
-/// What a page asks for besides its own HTML: the fonts, and the cloud and grain of its sky.
+/// What a page asks for besides its own HTML: the fonts, the cloud and grain of its
+/// sky, and the pictures in emails.
 fn file(path: &str) -> Option<(&'static [u8], &'static str)> {
     macro_rules! from_ui {
         ($name:literal) => {
@@ -257,6 +292,12 @@ fn file(path: &str) -> Option<(&'static [u8], &'static str)> {
         "cloud-haze.webp" => (from_ui!("cloud-haze.webp"), "image/webp"),
         "cloud-storm.webp" => (from_ui!("cloud-storm.webp"), "image/webp"),
         "cloud-overcast.webp" => (from_ui!("cloud-overcast.webp"), "image/webp"),
+        "mail-clear.jpg" => (from_ui!("mail-clear.jpg"), "image/jpeg"),
+        "mail-haze.jpg" => (from_ui!("mail-haze.jpg"), "image/jpeg"),
+        "mail-storm.jpg" => (from_ui!("mail-storm.jpg"), "image/jpeg"),
+        "mail-overcast.jpg" => (from_ui!("mail-overcast.jpg"), "image/jpeg"),
+        "mail-vane-light.png" => (from_ui!("mail-vane-light.png"), "image/png"),
+        "mail-vane-dark.png" => (from_ui!("mail-vane-dark.png"), "image/png"),
         _ => return None,
     })
 }
@@ -270,5 +311,7 @@ fn asset(mut response: Response, content_type: &str) -> Result<Response> {
     headers.set("content-type", content_type)?;
     headers.set("x-content-type-options", "nosniff")?;
     headers.set("cache-control", "public, max-age=604800")?;
+    // An email has no origin of its own, and asks for its fonts from here.
+    headers.set("access-control-allow-origin", "*")?;
     Ok(response)
 }

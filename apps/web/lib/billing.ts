@@ -2,13 +2,14 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { cache } from "react";
 import { type Account, getAccount } from "@/lib/autumn";
 import { db, now } from "@/lib/db";
-import { BILLING, GRACE_DAYS } from "@/lib/plan";
+import { queueForDomains, queueForPlan } from "@/lib/mail";
+import { BILLING, GRACE_DAYS, PLAN } from "@/lib/plan";
 
 /**
  * Until when someone who has not paid stays live, in Unix seconds. In the past, they are not.
  * Infinity is an account from before billing, while nobody can pay yet.
  */
-export type Plan = Account & { liveUntil: number };
+export type Plan = Pick<Account, "paid" | "domains"> & { liveUntil: number };
 
 const GRACE_SECONDS = GRACE_DAYS * 86_400;
 
@@ -47,21 +48,29 @@ export const getPlan = cache(async (userId: string): Promise<Plan> => {
 /** Whether an account's status pages are public. `apps/edge` asks the same of the row. */
 export const isLive = ({ paid, liveUntil }: Plan) => paid || liveUntil > now();
 
-/** Asks Autumn what someone has paid for and writes it down. */
+/** Asks Autumn what someone has paid for and writes it down, with an email about what changed. */
 export async function refreshPlan(userId: string): Promise<Account> {
   const account = await getAccount(userId);
-  const { paid, domains } = account;
-  await (
+  const { paid, overdue, domains } = account;
+  const until = now() + GRACE_SECONDS;
+  await db().batch(
     paid
-      ? db()
-          .prepare(
-            `INSERT INTO plans (user_id, paid, domains) SELECT id, 1, ?2 FROM "user" WHERE id = ?1
-             ON CONFLICT DO UPDATE SET paid = 1, domains = ?2`,
-          )
-          .bind(userId, domains)
-      : db()
-          .prepare("UPDATE plans SET paid = 0, live_until = ? WHERE user_id = ? AND paid = 1")
-          .bind(now() + GRACE_SECONDS, userId)
-  ).run();
+      ? [
+          queueForPlan(userId, { kind: "live" }, false),
+          queueForDomains(userId, PLAN.domains, domains),
+          db()
+            .prepare(
+              `INSERT INTO plans (user_id, paid, domains) SELECT id, 1, ?2 FROM "user" WHERE id = ?1
+               ON CONFLICT DO UPDATE SET paid = 1, domains = ?2`,
+            )
+            .bind(userId, domains),
+        ]
+      : [
+          queueForPlan(userId, { kind: overdue ? "overdue" : "ended", until }, true),
+          db()
+            .prepare("UPDATE plans SET paid = 0, live_until = ? WHERE user_id = ? AND paid = 1")
+            .bind(until, userId),
+        ],
+  );
   return account;
 }

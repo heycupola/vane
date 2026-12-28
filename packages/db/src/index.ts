@@ -21,6 +21,8 @@ export type Project = {
   logo_at: number | null;
   /** The webhook that hears when a service changes status. Whoever has it can post there. */
   alert_url: string | null;
+  /** Whether the owner gets an email about it too. */
+  alert_email: 0 | 1;
   created_at: number;
 };
 

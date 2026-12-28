@@ -16,6 +16,14 @@ pub enum View {
 }
 
 impl Target {
+    /// A project's own domain, once it has one that works.
+    pub fn of(domain: &Option<String>, slug: &str) -> Self {
+        match domain {
+            Some(domain) => Target::Domain(domain.clone()),
+            None => Target::Slug(slug.to_owned()),
+        }
+    }
+
     /// Where the page is, without a slash at the end.
     pub fn url(&self, root: &str) -> String {
         match self {

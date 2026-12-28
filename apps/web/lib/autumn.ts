@@ -12,8 +12,11 @@ type Customer = {
   balances?: Record<string, { granted: number }>;
 };
 
-/** Whether an account has paid, and for how many domains on top of the plan. */
-export type Account = { paid: boolean; domains: number };
+/**
+ * Whether an account has paid, and for how many domains on top of the plan. `overdue` is one that
+ * has the plan and a payment for it that failed.
+ */
+export type Account = { paid: boolean; overdue: boolean; domains: number };
 
 export type Buyer = { id: string; name: string; email: string };
 
@@ -54,7 +57,8 @@ export async function getAccount(userId: string): Promise<Account> {
       cancel_action: "cancel_immediately",
     }).catch(console.error);
   }
-  return { paid: plan !== undefined && !plan.past_due, domains: extraDomains(customer) };
+  const overdue = plan?.past_due ?? false;
+  return { paid: plan !== undefined && !overdue, overdue, domains: extraDomains(customer) };
 }
 
 /**
