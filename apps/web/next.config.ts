@@ -12,6 +12,10 @@ const { vars } = unstable_readConfig({
   env: process.env.CLOUDFLARE_ENV,
 });
 
+// Only our own scripts run, which keeps out the analytics that Cloudflare can add to a page. Next.js
+// writes some of its scripts into the page, and needs eval in development.
+const scripts = `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`;
+
 const nextConfig: NextConfig = {
   env: {
     SITE_URL: new URL(String(vars.BETTER_AUTH_URL)).origin,
@@ -47,7 +51,7 @@ const nextConfig: NextConfig = {
           { key: "Strict-Transport-Security", value: "max-age=31536000" },
           {
             key: "Content-Security-Policy",
-            value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+            value: `${scripts}; frame-ancestors 'none'; base-uri 'self'; object-src 'none'`,
           },
         ],
       },
