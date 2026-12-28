@@ -71,17 +71,18 @@ export default function Privacy() {
       </p>
       <p>
         We email the address GitHub gives us about your account, services, plan and domains. The
-        emails come from notifications@vane.cupo.la. You can turn off those about services for each
+        emails come from notifications@cupo.la. You can turn off those about services for each
         project, in its settings under Alerts.
       </p>
 
       <h2>Who processes it</h2>
       <ul>
         <li>
-          Cloudflare runs Vane and its database, sends the checks and emails, and serves the status
-          pages. It may keep standard request logs, such as IP address, time and browser.
+          Cloudflare runs Vane and its database, sends the checks and serves the status pages. It
+          may keep standard request logs, such as IP address, time and browser.
         </li>
         <li>GitHub signs you in.</li>
+        <li>Resend sends our emails. It receives your email address and what each email says.</li>
         <li>
           Autumn and Stripe handle payment, once you open checkout. Autumn receives your Vane
           account ID, name and email address.

@@ -12,8 +12,10 @@ use crate::alert::is_news;
 use crate::model::Status;
 use crate::store;
 
-const TIMEOUT: Duration = Duration::from_secs(8);
+pub const TIMEOUT: Duration = Duration::from_secs(8);
 pub const RETRY_AFTER: Duration = Duration::from_secs(1);
+/// How everything we ask over the internet introduces itself.
+pub const USER_AGENT: &str = "Vane/1.0 (+https://github.com/heycupola/vane)";
 /// Workers allow six connections waiting for headers. Starting more would only
 /// leave them queued while their timeout runs.
 pub const CONCURRENCY: usize = 6;
@@ -98,10 +100,7 @@ fn verdict(code: u16) -> Option<bool> {
 /// by Cloudflare or by the site, which says nothing about the service.
 async fn answers(url: &str) -> Option<bool> {
     let headers = Headers::new();
-    let _ = headers.set(
-        "user-agent",
-        "Vane/1.0 (+https://github.com/heycupola/vane)",
-    );
+    let _ = headers.set("user-agent", USER_AGENT);
     let mut init = RequestInit::new();
     init.with_headers(headers).with_cache(CacheMode::NoStore);
     let Ok(request) = Request::new_with_init(url, &init) else {

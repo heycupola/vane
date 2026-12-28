@@ -7,7 +7,7 @@ use worker::{
     Delay, Headers, Method, Request, RequestInit, RequestRedirect, Result, Url, console_warn,
 };
 
-use crate::check::{CONCURRENCY, Checked, RETRY_AFTER, status_code};
+use crate::check::{CONCURRENCY, Checked, RETRY_AFTER, USER_AGENT, status_code};
 use crate::model::{Receiver, Status};
 
 /// Discord refuses a message over 2,000 characters. This many of our longest names fit.
@@ -66,10 +66,7 @@ async fn post(url: &str, body: &Value) -> bool {
 fn request(url: &str, body: &Value) -> Result<Request> {
     let headers = Headers::new();
     headers.set("content-type", "application/json")?;
-    headers.set(
-        "user-agent",
-        "Vane/1.0 (+https://github.com/heycupola/vane)",
-    )?;
+    headers.set("user-agent", USER_AGENT)?;
     let mut init = RequestInit::new();
     init.with_method(Method::Post)
         .with_headers(headers)

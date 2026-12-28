@@ -347,9 +347,10 @@ pub async fn due_mails(db: &D1Database, now: i64) -> Result<Vec<Due>> {
     db.prepare(DUE).bind_refs(&int(now))?.all().await?.results()
 }
 
-pub async fn mail_sent(db: &D1Database, id: &str, now: i64) -> Result<()> {
-    db.prepare("UPDATE mails SET sent_at = ? WHERE id = ?")
-        .bind_refs(&[int(now), D1Type::Text(id)])?
+pub async fn mails_sent(db: &D1Database, ids: &[&str], now: i64) -> Result<()> {
+    let ids = serde_json::to_string(ids)?;
+    db.prepare("UPDATE mails SET sent_at = ? WHERE id IN (SELECT value FROM json_each(?))")
+        .bind_refs(&[int(now), D1Type::Text(&ids)])?
         .run()
         .await?;
     Ok(())

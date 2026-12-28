@@ -49,7 +49,7 @@ bun run db:migrate
 bun run dev
 ```
 
-The dashboard runs at `http://localhost:3000`, and status pages at `http://localhost:8787/s/<slug>`. Emails are written to a file instead of sent. Cron does not fire locally, so start a round of checks yourself:
+The dashboard runs at `http://localhost:3000`, and status pages at `http://localhost:8787/s/<slug>`. No emails are sent. Cron does not fire locally, so start a round of checks yourself:
 
 ```sh
 curl "http://localhost:8787/__scheduled?cron=*+*+*+*+*"
