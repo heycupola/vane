@@ -5,6 +5,7 @@ import { ActionForm, SubmitButton } from "@/components/form";
 import { requireUser } from "@/lib/auth";
 import { getPlan } from "@/lib/billing";
 import { BILLING } from "@/lib/plan";
+import { SUPPORT_EMAIL } from "@/lib/site";
 import { openBilling } from "./actions";
 import "@repo/ui/designs.css";
 
@@ -24,6 +25,11 @@ export default async function DashboardLayout({ children }: { children: ReactNod
           <ActionForm action={openBilling}>
             <SubmitButton className="quiet">Billing</SubmitButton>
           </ActionForm>
+        )}
+        {BILLING && (
+          <a href={`mailto:${SUPPORT_EMAIL}`} className="quiet">
+            Support
+          </a>
         )}
         <Credit />
       </footer>

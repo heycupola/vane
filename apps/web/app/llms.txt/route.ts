@@ -1,6 +1,6 @@
 import { DESIGNS, HISTORY_DAYS } from "@repo/db";
 import { BILLING, EXTRA_DOMAIN, PLAN } from "@/lib/plan";
-import { DESCRIPTION, REPO_URL, SITE_URL } from "@/lib/site";
+import { DESCRIPTION, REPO_URL, SITE_URL, SUPPORT_EMAIL } from "@/lib/site";
 
 export const dynamic = "force-static";
 
@@ -29,7 +29,7 @@ ${BILLING ? `- Hosting costs $${PLAN.price} a year for up to ${PLAN.services} se
 - [Website](${SITE_URL}/)
 - [Source code and documentation](${REPO_URL})
 - [Self-hosting guide](${REPO_URL}/blob/main/DEPLOY.md)
-`,
+${BILLING ? `- [Privacy](${SITE_URL}/privacy)\n- [Terms](${SITE_URL}/terms)\n- [Refunds](${SITE_URL}/refunds)\n- Support: ${SUPPORT_EMAIL}\n` : ""}`,
     { headers: { "Content-Type": "text/plain; charset=utf-8" } },
   );
 }
