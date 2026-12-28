@@ -93,7 +93,7 @@ test("a plan that ends leaves a week, once", async () => {
   expect(await getPlan("new")).toEqual({ paid: false, domains: 0, liveUntil: 0 });
 
   subscriptions = paid;
-  expect(await refreshPlan("new")).toEqual({ paid: true, domains: 0 });
+  expect(await refreshPlan("new")).toEqual({ paid: true, overdue: false, domains: 0 });
   expect((await getPlan("new")).paid).toBe(true);
 
   subscriptions = [];
@@ -142,4 +142,50 @@ test("takes the newest domains offline when fewer are paid for", async () => {
   // In the week after a plan ends everything stays as it was.
   sqlite.run("UPDATE plans SET paid = 0");
   expect(await covered()).toEqual(["b.com", 1, 1, 1]);
+});
+
+const mails = (user: string) =>
+  sqlite
+    .query<{ mail: string }, [string]>("SELECT mail FROM mails WHERE user_id = ? ORDER BY rowid")
+    .all(user)
+    .map(({ mail }) => JSON.parse(mail));
+
+test("writes one email for each change of plan", async () => {
+  subscriptions = paid;
+  await refreshPlan("new");
+  await refreshPlan("new");
+  expect(mails("new")).toEqual([{ kind: "live" }]);
+
+  subscriptions = [{ ...paid[0], past_due: true }];
+  await refreshPlan("new");
+  await refreshPlan("new");
+  subscriptions = paid;
+  await refreshPlan("new");
+  subscriptions = [];
+  await refreshPlan("new");
+  await refreshPlan("new");
+  expect(mails("new").map(({ kind }) => kind)).toEqual(["live", "overdue", "live", "ended"]);
+  expect(days({ liveUntil: mails("new")[3].until })).toBe(7);
+  // Someone who never paid has nothing to lose, and one we do not know has no address.
+  await refreshPlan("old");
+  await refreshPlan("nobody");
+  expect(sqlite.query("SELECT DISTINCT user_id FROM mails").all()).toEqual([{ user_id: "new" }]);
+});
+
+test("names the domains that go offline when fewer are paid for", async () => {
+  sqlite.run(
+    `INSERT INTO domains (domain, project_id, status, created_at)
+     VALUES ('a.com', 1, 'active', 1), ('b.com', 1, 'active', 2), ('c.com', 1, 'pending', 3)`,
+  );
+  subscriptions = paid;
+  balances = { domains: { granted: 2 } };
+  await refreshPlan("old");
+  // Only one that is not connected yet is left out, which is no news.
+  balances = { domains: { granted: 1 } };
+  await refreshPlan("old");
+  expect(mails("old")).toEqual([{ kind: "live" }]);
+  balances = {};
+  await refreshPlan("old");
+  await refreshPlan("old");
+  expect(mails("old").slice(1)).toEqual([{ kind: "unpaid", domains: ["b.com"] }]);
 });

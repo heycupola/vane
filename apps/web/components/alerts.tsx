@@ -1,13 +1,23 @@
 import type { Project } from "@repo/db";
-import { removeAlerts, setAlerts } from "@/app/dashboard/actions";
+import { removeAlerts, setAlertEmail, setAlerts } from "@/app/dashboard/actions";
 import { ActionForm, SubmitButton } from "./form";
 
 /** Where to tell the owner that a service changed status. */
-export function Alerts({ project }: { project: Project }) {
+export function Alerts({ project, email }: { project: Project; email: string }) {
   const hidden = { project: project.id };
   return (
     <section className="domain pt-14">
       <h2 className="head label">Alerts</h2>
+      <div className="row">
+        <p className="data truncate">{email}</p>
+        <form action={setAlertEmail}>
+          <input type="hidden" name="project" value={project.id} />
+          <input type="hidden" name="email" value={project.alert_email ? "off" : "on"} />
+          <SubmitButton className="quiet h-10 text-[0.9375rem]">
+            {project.alert_email ? "Turn off emails" : "Turn on emails"}
+          </SubmitButton>
+        </form>
+      </div>
       {project.alert_url ? (
         <div className="row">
           {/* The rest of the address is a key to that channel. */}
@@ -34,7 +44,8 @@ export function Alerts({ project }: { project: Project }) {
             </SubmitButton>
           </ActionForm>
           <p className="pt-4 text-[0.9375rem] text-pretty text-soft">
-            A Slack, Discord or other webhook. It gets a message when a service changes status.
+            Emails and messages go out when a service changes status. The webhook can be from Slack,
+            Discord or anything else.
           </p>
         </>
       )}

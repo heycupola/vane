@@ -13,6 +13,7 @@ Minimal status pages on Cloudflare. `README.md` has the layout and the commands.
 - Only the dashboard writes `logos`, and only a picture that `pictureType` accepts. `apps/edge` serves it as it is stored.
 - Only the cron round in `apps/edge` writes `days`, `incidents` and `services.status`. The dashboard sets `services.override` and writes `notices`.
 - `projects.alert_url` is a key to someone's channel. Never log it, show it whole or send it to the browser. The shape of an alert is in both `apps/edge/src/alert.rs` and `apps/web/lib/alerts.ts`. Change both.
+- Emails are written down in `mails` and sent by the cron round. `apps/edge/src/mail.rs` has what they say and how they look; `Mail` is in both it and `apps/web/lib/mail.ts`. Change both. An email carries news its owner has to act on or would miss, never marketing. Look at them all with `MAILS=<directory> cargo test every_mail`, light, dark and at 375 px.
 - Every dashboard query and action filters by the signed-in user. Actions go through `ownProject`.
 - Billing is on where `BILLING` is `"true"` in `apps/web/wrangler.jsonc`. Autumn knows who has paid; only `apps/web/lib/billing.ts` writes `plans`, and `apps/edge` only reads it. The price and limits are in `apps/web/lib/plan.ts`.
 - The browser keeps a dashboard page for 30 seconds. An action that changes something calls `revalidatePath`, also before a `redirect`. Links between dashboard pages are `PageLink`, and every page has a `loading.tsx`.
