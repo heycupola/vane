@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Credit } from "@/components/credit";
 import { Example } from "@/components/example";
+import { PolicyLinks } from "@/components/policy";
 import { Skies } from "@/components/skies";
 import { BILLING, EXTRA_DOMAIN, PLAN } from "@/lib/plan";
 import { CUPOLA_URL, DESCRIPTION, REPO_URL, SITE_URL } from "@/lib/site";
@@ -180,6 +181,7 @@ export default function Home() {
         <a href={REPO_URL} className="quiet">
           Open source
         </a>
+        <PolicyLinks />
         <Credit />
       </footer>
     </div>

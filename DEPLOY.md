@@ -108,6 +108,8 @@ bunx wrangler secret put AUTUMN_WEBHOOK_SECRET --env dev
 
 To charge for real, connect Stripe under **Deploy to Production** in Autumn, run the same `push` with `--prod` added, and repeat steps 2 and 3 for `production` with a key that starts with `am_sk_live_`. Accounts that already have projects stay live for 7 days from their next visit to the dashboard after that. To give someone the plan for free, attach it to them in Autumn.
 
+With billing on, the site also has `/privacy`, `/terms` and `/refunds`. They speak for Cupola's hosted copy. Before you charge anyone, rewrite them in `apps/web/app`, and put your own name and address in `apps/web/lib/site.ts`.
+
 ## 6. Deploy
 
 ```sh
