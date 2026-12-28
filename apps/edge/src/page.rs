@@ -412,12 +412,12 @@ pub fn duration(seconds: i64) -> String {
     }
 }
 
-fn date(day: i64) -> String {
+pub fn date(day: i64) -> String {
     let (_, month, day) = civil(day);
     format!("{} {day}", MONTHS[month])
 }
 
-fn date_time(at: i64) -> String {
+pub fn date_time(at: i64) -> String {
     let minutes = at.rem_euclid(86_400) / 60;
     format!(
         "{}, {:02}:{:02} UTC",

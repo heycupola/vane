@@ -19,9 +19,13 @@
       "database_id": "00000000-0000-0000-0000-000000000000",
     },
   ],
+  // Here emails are only written to a file. Without MAIL_FROM a copy sends none.
+  "send_email": [{ "name": "EMAIL" }],
   "vars": {
-    // Status pages live at <ROOT_DOMAIN>/s/<slug>. See DEPLOY.md.
+    // Status pages live at <ROOT_DOMAIN>/s/<slug>, the dashboard at <SITE_URL>. See DEPLOY.md.
     "ROOT_DOMAIN": "localhost:8787",
+    "SITE_URL": "http://localhost:3000",
+    "MAIL_FROM": "notifications@localhost.dev",
   },
   // The settings above are for local development. These are the deployed copies. See DEPLOY.md.
   "env": {
@@ -35,8 +39,14 @@
           "database_id": "87609259-1e12-48d0-848b-43dfcc0fd9ed",
         },
       ],
+      "send_email": [
+        { "name": "EMAIL", "allowed_sender_addresses": ["notifications@vane.cupo.la"] },
+      ],
       "vars": {
         "ROOT_DOMAIN": "vane-edge-dev.canvardar.workers.dev",
+        "SITE_URL": "https://vane-web-dev.canvardar.workers.dev",
+        "MAIL_FROM": "notifications@vane.cupo.la",
+        "MAIL_REPLY_TO": "hello@cupo.la",
       },
     },
     "production": {
@@ -57,8 +67,14 @@
           "database_id": "35dee91a-83de-48af-baa0-81438f5c30ce",
         },
       ],
+      "send_email": [
+        { "name": "EMAIL", "allowed_sender_addresses": ["notifications@vane.cupo.la"] },
+      ],
       "vars": {
         "ROOT_DOMAIN": "vane.cupo.la",
+        "SITE_URL": "https://vane.cupo.la",
+        "MAIL_FROM": "notifications@vane.cupo.la",
+        "MAIL_REPLY_TO": "hello@cupo.la",
       },
     },
   },

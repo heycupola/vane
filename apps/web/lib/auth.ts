@@ -4,6 +4,7 @@ import { nextCookies } from "better-auth/next-js";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { queueWelcome } from "@/lib/mail";
 
 // Bindings only exist while a request is running, so this cannot be a module constant.
 export function getAuth() {
@@ -25,6 +26,16 @@ export function getAuth() {
     // Who is signed in is kept in a signed cookie for five minutes, so most requests need not ask
     // the database. Signing out removes the cookie.
     session: { cookieCache: { enabled: true, maxAge: 5 * 60 } },
+    databaseHooks: {
+      user: {
+        create: {
+          // Nobody is kept from signing in because of an email.
+          after: async ({ id }) => {
+            await queueWelcome(id).run().catch(console.error);
+          },
+        },
+      },
+    },
     plugins: [nextCookies()],
   });
 }

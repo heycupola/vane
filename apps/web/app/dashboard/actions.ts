@@ -508,6 +508,16 @@ export async function removeNotice(_: FormState, form: FormData): Promise<FormSt
   return null;
 }
 
+/** Turns emails about the services of a project on or off. */
+export async function setAlertEmail(form: FormData): Promise<void> {
+  const project = await ownProject(form);
+  await db()
+    .prepare("UPDATE projects SET alert_email = ? WHERE id = ?")
+    .bind(form.get("email") === "on" ? 1 : 0, project.id)
+    .run();
+  refresh();
+}
+
 /** Keeps a webhook only once it has taken a message, so a wrong one is not found out in an outage. */
 export async function setAlerts(_: FormState, form: FormData): Promise<FormState> {
   const project = await ownProject(form);

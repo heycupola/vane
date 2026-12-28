@@ -2,7 +2,8 @@ use worker::{D1Database, D1PreparedStatement, D1Type, Result};
 
 use crate::check::{Check, Checked};
 use crate::host::Target;
-use crate::model::{HISTORY_DAYS, Logo, Page, Project, Receiver, Status};
+use crate::mail::{Due, HOURLY, Mail};
+use crate::model::{HISTORY_DAYS, Home, Logo, Page, Project, Receiver, Status};
 
 #[derive(serde::Deserialize)]
 struct Heartbeat {
@@ -123,16 +124,24 @@ pub async fn checks(db: &D1Database, now: i64) -> Result<Vec<Check>> {
     .results()
 }
 
-/// Which of these projects gave a webhook, and what a message to it needs.
+/// The domain a project's status page is at: the oldest of its own that works.
+fn address() -> String {
+    format!(
+        "(SELECT domain FROM domains
+          WHERE project_id = projects.id AND status = 'active' AND {COVERED}
+          ORDER BY created_at, domain LIMIT 1)"
+    )
+}
+
+/// These projects, with what a message about them needs.
 pub async fn receivers(db: &D1Database, projects: &[&str]) -> Result<Vec<Receiver>> {
     // One JSON list, because D1 takes at most 100 values in a query.
     let ids = serde_json::to_string(projects)?;
     db.prepare(format!(
-        "SELECT id, name, slug, alert_url,
-                (SELECT domain FROM domains
-                 WHERE project_id = projects.id AND status = 'active' AND {COVERED}
-                 ORDER BY created_at, domain LIMIT 1) AS domain
-         FROM projects WHERE alert_url IS NOT NULL AND id IN (SELECT value FROM json_each(?))"
+        "SELECT id, name, slug, alert_url, alert_email,
+                {} AS domain
+         FROM projects WHERE id IN (SELECT value FROM json_each(?))",
+        address()
     ))
     .bind_refs(&D1Type::Text(&ids))?
     .all()
@@ -216,7 +225,144 @@ pub async fn prune(db: &D1Database, now: i64) -> Result<()> {
             .bind_refs(&int(since))?,
         db.prepare("DELETE FROM notices WHERE ends_at < ?")
             .bind_refs(&int(now))?,
+        // Long after anything could write the same one again.
+        db.prepare("DELETE FROM mails WHERE created_at < ?")
+            .bind_refs(&int(now - 30 * 86_400))?,
     ])
     .await?;
     Ok(())
+}
+
+/// Since when each service that came back in this round had been in trouble.
+pub async fn recovered(db: &D1Database, now: i64) -> Result<Vec<(String, i64)>> {
+    #[derive(serde::Deserialize)]
+    struct Ended {
+        service_id: String,
+        since: i64,
+    }
+    let ended: Vec<Ended> = db
+        .prepare(
+            "SELECT service_id, max(started_at) AS since FROM incidents
+             WHERE ended_at = ? GROUP BY service_id",
+        )
+        .bind_refs(&int(now))?
+        .all()
+        .await?
+        .results()?;
+    Ok(ended
+        .into_iter()
+        .map(|one| (one.service_id, one.since))
+        .collect())
+}
+
+/// Writes down emails about services, one for each project, and leaves out what goes over the
+/// limit for an hour.
+pub async fn queue_services(db: &D1Database, mails: &[(String, Mail)], now: i64) -> Result<()> {
+    let mut statements = Vec::new();
+    for (project, mail) in mails {
+        let (first, end) = (
+            format!("services:{project}:"),
+            format!("services:{project};"),
+        );
+        statements.push(db.prepare(QUEUE_SERVICES).bind_refs(&[
+            D1Type::Text(&first),
+            D1Type::Text(&end),
+            D1Type::Text(project),
+            D1Type::Text(&serde_json::to_string(mail)?),
+            int(now),
+            int(HOURLY),
+        ])?);
+    }
+    if !statements.is_empty() {
+        db.batch(statements).await?;
+    }
+    Ok(())
+}
+
+/// Writes down that webhooks did not take an alert, once a day for each project.
+pub async fn queue_webhooks(db: &D1Database, mails: &[(String, Mail)], now: i64) -> Result<()> {
+    let mut statements = Vec::new();
+    for (project, mail) in mails {
+        let id = format!("webhook:{project}:{}", now.div_euclid(86_400));
+        statements.push(
+            db.prepare(
+                "INSERT OR IGNORE INTO mails (id, user_id, mail, created_at)
+                 SELECT ?1, user_id, ?2, ?3 FROM projects WHERE id = ?4",
+            )
+            .bind_refs(&[
+                D1Type::Text(&id),
+                D1Type::Text(&serde_json::to_string(mail)?),
+                int(now),
+                D1Type::Text(project),
+            ])?,
+        );
+    }
+    if !statements.is_empty() {
+        db.batch(statements).await?;
+    }
+    Ok(())
+}
+
+/// Writes down what only the clock says: pages that go offline within a day or just did, and
+/// domains that were added a day ago and are not connected. Each is said once.
+pub async fn queue_timed(db: &D1Database, now: i64) -> Result<()> {
+    db.batch(vec![
+        db.prepare(QUEUE_PLANS).bind_refs(&int(now))?,
+        db.prepare(QUEUE_DOMAINS).bind_refs(&int(now))?,
+    ])
+    .await?;
+    Ok(())
+}
+
+const QUEUE_SERVICES: &str = "INSERT OR IGNORE INTO mails (id, user_id, mail, created_at)
+    SELECT ?1 || CAST(?5 AS INTEGER), user_id, json_set(?4, '$.last', json(iif(sent = ?6 - 1, 'true', 'false'))), ?5
+    FROM projects, (SELECT count(*) AS sent FROM mails
+                    WHERE id > ?1 AND id < ?2 AND created_at > ?5 - 3600)
+    WHERE projects.id = ?3 AND alert_email = 1 AND sent < ?6";
+
+const QUEUE_PLANS: &str = "INSERT OR IGNORE INTO mails (id, user_id, mail, created_at)
+    SELECT iif(live_until > ?1, 'reminder:', 'offline:') || user_id || ':' || live_until, user_id,
+           iif(live_until > ?1, json_object('kind', 'reminder', 'until', live_until),
+                                json_object('kind', 'offline')), ?1
+    FROM plans
+    WHERE paid = 0 AND live_until > ?1 - 86400 AND live_until <= ?1 + 86400
+      AND EXISTS (SELECT 1 FROM projects WHERE projects.user_id = plans.user_id)";
+
+const QUEUE_DOMAINS: &str = "INSERT OR IGNORE INTO mails (id, user_id, mail, created_at)
+    SELECT 'domain:' || domains.domain || ':' || domains.created_at, user_id,
+           json_object('kind', 'domain', 'domain', domains.domain, 'project_id', projects.id, 'slug', slug), ?1
+    FROM domains JOIN projects ON projects.id = domains.project_id
+    WHERE status = 'pending' AND hostname_id IS NOT NULL
+      AND domains.created_at > ?1 - 172800 AND domains.created_at <= ?1 - 86400";
+
+/// Takes what is due, and puts its next try off before it is sent, so that two rounds at once do
+/// not send the same one.
+const DUE: &str = "UPDATE mails SET tries = tries + 1, next_at = ?1 + (60 << tries)
+    WHERE id IN (SELECT id FROM mails
+                 WHERE sent_at IS NULL AND created_at > ?1 - 86400 AND next_at <= ?1
+                 ORDER BY created_at LIMIT 100)
+    RETURNING id, user_id, mail, (SELECT email FROM \"user\" WHERE id = mails.user_id) AS email";
+
+pub async fn due_mails(db: &D1Database, now: i64) -> Result<Vec<Due>> {
+    db.prepare(DUE).bind_refs(&int(now))?.all().await?.results()
+}
+
+pub async fn mail_sent(db: &D1Database, id: &str, now: i64) -> Result<()> {
+    db.prepare("UPDATE mails SET sent_at = ? WHERE id = ?")
+        .bind_refs(&[int(now), D1Type::Text(id)])?
+        .run()
+        .await?;
+    Ok(())
+}
+
+/// The status pages of an account.
+pub async fn homes(db: &D1Database, user: &str) -> Result<Vec<Home>> {
+    db.prepare(format!(
+        "SELECT name, slug, {} AS domain FROM projects WHERE user_id = ? ORDER BY created_at",
+        address()
+    ))
+    .bind_refs(&D1Type::Text(user))?
+    .all()
+    .await?
+    .results()
 }

@@ -10,6 +10,7 @@ Open source status pages, and nothing else. Add your services, connect your doma
 - **90 days of history.** Uptime and incidents come from the checks. There is nothing to write up.
 - **Notices.** Tell visitors about planned maintenance or an incident, with a start and an end if you like.
 - **Alerts.** A Slack, Discord or other webhook hears when a service changes status.
+- **Emails.** The owner hears when a service goes down and when it is back, and about their plan and domains.
 - **Feed and badge.** Every page has an Atom feed at `/feed.xml` and a badge for your README at `/badge.svg`.
 - **Your own look.** A project can show its picture, a line about itself and a link home, and wear one of twenty designs.
 
@@ -48,7 +49,7 @@ bun run db:migrate
 bun run dev
 ```
 
-The dashboard runs at `http://localhost:3000`, and status pages at `http://localhost:8787/s/<slug>`. Cron does not fire locally, so start a round of checks yourself:
+The dashboard runs at `http://localhost:3000`, and status pages at `http://localhost:8787/s/<slug>`. Emails are written to a file instead of sent. Cron does not fire locally, so start a round of checks yourself:
 
 ```sh
 curl "http://localhost:8787/__scheduled?cron=*+*+*+*+*"

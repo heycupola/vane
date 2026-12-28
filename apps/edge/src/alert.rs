@@ -1,16 +1,14 @@
 //! Tells a project's owner, at the webhook they gave, that a service changed status.
 
+use futures_util::future::ready;
 use futures_util::{StreamExt, stream};
 use serde_json::{Value, json};
 use worker::{
-    D1Database, Delay, Headers, Method, Request, RequestInit, RequestRedirect, Result, Url,
-    console_warn,
+    Delay, Headers, Method, Request, RequestInit, RequestRedirect, Result, Url, console_warn,
 };
 
 use crate::check::{CONCURRENCY, Checked, RETRY_AFTER, status_code};
-use crate::host::Target;
-use crate::model::Status;
-use crate::store;
+use crate::model::{Receiver, Status};
 
 /// Discord refuses a message over 2,000 characters. This many of our longest names fit.
 const NAMED: usize = 20;
@@ -20,42 +18,33 @@ pub fn is_news(before: Status, after: Status) -> bool {
     before != after && (before, after) != (Status::Unknown, Status::Up)
 }
 
-/// One message to each project that has a webhook and had news in this round.
-pub async fn send(db: &D1Database, news: &[Checked], root: &str) -> Result<()> {
-    if news.is_empty() {
-        return Ok(());
-    }
-    let mut projects: Vec<&str> = news
-        .iter()
-        .map(|one| one.check.project_id.as_str())
-        .collect();
-    projects.sort_unstable();
-    projects.dedup();
-    let receivers = store::receivers(db, &projects).await?;
+/// One message to each project that has a webhook and had news in this round. Returns those whose
+/// webhook did not take it.
+pub async fn send<'a>(
+    news: &[Checked],
+    receivers: &'a [Receiver],
+    root: &str,
+) -> Vec<&'a Receiver> {
     stream::iter(receivers)
-        .for_each_concurrent(CONCURRENCY, |receiver| async move {
+        .map(|receiver| async move {
+            let alert_url = receiver.alert_url.as_deref()?;
             let changes: Vec<(&str, Status)> = news
                 .iter()
                 .filter(|one| one.check.project_id == receiver.id)
                 .map(|one| (one.check.name.as_str(), one.status))
                 .collect();
-            let target = match receiver.domain {
-                Some(domain) => Target::Domain(domain),
-                None => Target::Slug(receiver.slug),
-            };
-            let body = body(
-                &receiver.alert_url,
-                &receiver.name,
-                &target.url(root),
-                &changes,
-            );
-            if !post(&receiver.alert_url, &body).await {
-                // Never the address: whoever has it can post to that channel.
-                console_warn!("could not alert project {}", receiver.id);
+            let page = receiver.target().url(root);
+            if post(alert_url, &body(alert_url, &receiver.name, &page, &changes)).await {
+                return None;
             }
+            // Never the address: whoever has it can post to that channel.
+            console_warn!("could not alert project {}", receiver.id);
+            Some(receiver)
         })
-        .await;
-    Ok(())
+        .buffer_unordered(CONCURRENCY)
+        .filter_map(ready)
+        .collect()
+        .await
 }
 
 /// Tries twice, unless the first answer says that asking again will not help.
