@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { Credit } from "@/components/credit";
 import { SubmitButton } from "@/components/form";
 import { getAuth, getUser } from "@/lib/auth";
+import { BILLING } from "@/lib/plan";
 
 export const metadata: Metadata = { title: "Sign in", alternates: { canonical: "/login" } };
 
@@ -51,6 +52,14 @@ export default async function Login({
           </p>
         ) : (
           <p>This also creates new accounts.</p>
+        )}
+        {BILLING && (
+          <p className="agree">
+            <span>
+              By signing in you agree to the <Link href="/terms">Terms</Link> and{" "}
+              <Link href="/privacy">Privacy Policy</Link>.
+            </span>
+          </p>
         )}
       </div>
       <footer>

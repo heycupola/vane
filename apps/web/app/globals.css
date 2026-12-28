@@ -565,6 +565,38 @@
     text-align: center;
   }
 
+  /* A policy: a slit of sky with its name, and one column to read. */
+  .policy {
+    max-width: 42rem;
+    padding: clamp(2.5rem, 6vw, 4rem) 0 clamp(4rem, 9vw, 7rem);
+    text-wrap: pretty;
+  }
+  .policy h2 {
+    margin: 2.75rem 0 0.75rem;
+    font-size: 1.25rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+  }
+  .policy :is(p, ul) + :is(p, ul) {
+    margin-top: 0.875rem;
+  }
+  .policy ul {
+    padding-left: 1.125rem;
+    list-style: disc;
+  }
+  .policy li + li {
+    margin-top: 0.5rem;
+  }
+  .policy li::marker {
+    color: var(--none);
+  }
+  .policy a,
+  .agree a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.3em;
+  }
+
   /* Whose it is. */
   .colophon {
     display: flex;
