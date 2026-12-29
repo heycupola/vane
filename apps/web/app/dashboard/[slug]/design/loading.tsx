@@ -1,3 +1,5 @@
+import { DESIGNS } from "@repo/db";
+
 /** The design page while it is on its way: the preview's window, and the designs beside it. */
 export default function Loading() {
   return (
@@ -16,7 +18,7 @@ export default function Loading() {
               </span>
             </h2>
             <div className="palette">
-              {Array.from({ length: 20 }, (_, index) => (
+              {Array.from({ length: DESIGNS.length + 1 }, (_, index) => (
                 // oxlint-disable-next-line react/no-array-index-key
                 <span key={index} className="swatch blank" />
               ))}

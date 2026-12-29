@@ -1,0 +1,76 @@
+/*
+ * Vardar: the cold wind that comes down its valley from the north-west. A hard, dry blue, with
+ * the gusts drawn across it the way they blow.
+ */
+[data-design="vardar"] {
+  --up: #17648f;
+  --clear-top: #0b3350;
+  --clear:
+    linear-gradient(
+      16deg,
+      transparent 26%,
+      rgb(225 244 255 / 0.13) 31%,
+      transparent 32%,
+      transparent 47%,
+      rgb(225 244 255 / 0.1) 55%,
+      transparent 55.6%,
+      transparent 68%,
+      rgb(225 244 255 / 0.12) 73%,
+      transparent 73.8%
+    ),
+    linear-gradient(
+      168deg,
+      var(--clear-top) 0%,
+      #11486c 30%,
+      #1a6088 58%,
+      #28789f 82%,
+      #3f8fb2 100%
+    );
+  --clear-cloud: rgb(228 244 252 / 0.3);
+  --overcast-top: #3c5060;
+  --overcast: linear-gradient(
+    180deg,
+    var(--overcast-top) 0%,
+    #4a6071 30%,
+    #5a7183 60%,
+    #6b8293 85%,
+    #7d93a2 100%
+  );
+}
+@media (prefers-color-scheme: dark) {
+  [data-design="vardar"] {
+    --up: #6cbfe6;
+    --clear-top: #030d17;
+    --clear:
+      linear-gradient(
+        16deg,
+        transparent 26%,
+        rgb(170 220 250 / 0.12) 31%,
+        transparent 32%,
+        transparent 47%,
+        rgb(170 220 250 / 0.08) 55%,
+        transparent 55.6%,
+        transparent 68%,
+        rgb(170 220 250 / 0.08) 73%,
+        transparent 73.8%
+      ),
+      linear-gradient(
+        168deg,
+        var(--clear-top) 0%,
+        #071f33 30%,
+        #0c3652 58%,
+        #145273 84%,
+        #217092 100%
+      );
+    --clear-cloud: rgb(170 215 240 / 0.16);
+    --overcast-top: #060b10;
+    --overcast: linear-gradient(
+      180deg,
+      var(--overcast-top) 0%,
+      #0e171f 30%,
+      #182631 60%,
+      #263743 85%,
+      #344854 100%
+    );
+  }
+}

@@ -25,6 +25,7 @@ pub const DESIGNS: &[Design] = designs![
     "lagoon",
     "harbour",
     "alpine",
+    "vardar",
     "pearl",
     "midnight",
     "aurora",
