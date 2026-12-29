@@ -73,16 +73,17 @@ pub fn status_page(page: &Page, now: i64) -> String {
     body.push_str("</main>");
 
     let design = design::find(page.project.design.as_deref());
-    let feed = format!(
-        "<link rel=alternate type=application/atom+xml href=\"{}/feed.xml\">",
-        escape(&page.url)
+    let url = escape(&page.url);
+    let links = format!(
+        "<link rel=alternate type=application/atom+xml href=\"{url}/feed.xml\">\
+         <link rel=alternate type=application/json href=\"{url}/api/v2/summary.json\">"
     );
     document(
         &format!("{name} status"),
         headline,
         status,
         design,
-        &feed,
+        &links,
         &body,
     )
 }
@@ -238,7 +239,7 @@ fn document(
     )
 }
 
-fn headline(services: &[Service]) -> (Status, &'static str) {
+pub fn headline(services: &[Service]) -> (Status, &'static str) {
     let count = |status| services.iter().filter(|s| s.current() == status).count();
     let down = count(Status::Down);
     if services.is_empty() {
@@ -453,6 +454,8 @@ mod tests {
             name: name.into(),
             manual,
             status,
+            created_at: 0,
+            changed_at: 0,
         }
     }
 
@@ -538,6 +541,9 @@ mod tests {
         assert!(!html.contains("<script>"));
         assert!(html.contains("API &amp; co"));
         assert_eq!(html.matches("<i>").count(), HISTORY_DAYS as usize);
+        assert!(html.contains(
+            "type=application/json href=\"https://vane.dev/s/acme/api/v2/summary.json\">"
+        ));
     }
 
     #[test]

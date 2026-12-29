@@ -5,9 +5,6 @@ use std::fmt::Write;
 use crate::model::Page;
 use crate::page::{civil, duration, escape, verb, when};
 
-/// How much of a notice goes in its title.
-const TITLE: usize = 80;
-
 struct Entry {
     /// Never used for anything else, and the same wherever the page is read.
     id: String,
@@ -31,15 +28,10 @@ pub fn feed(page: &Page, root: &str, now: i64) -> String {
         }
     });
     let notices = page.notices.iter().map(|notice| {
-        let line = notice.text.lines().next().unwrap_or_default();
-        let mut title: String = line.chars().take(TITLE).collect();
-        if title.len() < line.len() {
-            title.push('…');
-        }
         Entry {
             id: format!("notice/{}", notice.id),
             updated: notice.created_at,
-            title,
+            title: notice.title(),
             // Read at any time, so it says when, and not whether that is still to come.
             text: format!("{}\n{}", when(notice, notice.starts_at), notice.text),
         }
@@ -81,7 +73,7 @@ pub fn feed(page: &Page, root: &str, now: i64) -> String {
     out
 }
 
-fn rfc3339(at: i64) -> String {
+pub fn rfc3339(at: i64) -> String {
     let (year, month, day) = civil(at.div_euclid(86_400));
     let seconds = at.rem_euclid(86_400);
     format!(
@@ -104,6 +96,7 @@ mod tests {
     fn tells_the_latest_first_and_escapes_it() {
         let incident = |id, started_at, ended_at| Incident {
             id,
+            service_id: "s".into(),
             name: "API <1>".into(),
             status: Status::Down,
             started_at,

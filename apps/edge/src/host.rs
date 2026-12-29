@@ -13,7 +13,18 @@ pub enum View {
     Page,
     Feed,
     Badge,
+    Summary,
+    Status,
 }
+
+/// Where each is, after the address of the page. The JSON is where Statuspage has its own, so
+/// that whatever reads those can read ours.
+const VIEWS: [(&str, View); 4] = [
+    ("/feed.xml", View::Feed),
+    ("/badge.svg", View::Badge),
+    ("/api/v2/summary.json", View::Summary),
+    ("/api/v2/status.json", View::Status),
+];
 
 impl Target {
     /// A project's own domain, once it has one that works.
@@ -43,11 +54,10 @@ impl Target {
 /// `root` may carry a port, as it does in development.
 pub fn resolve(host: &str, path: &str, root: &str) -> Option<(Target, View)> {
     let host = host.trim_end_matches('.').to_ascii_lowercase();
-    let (page, view) = match path.rsplit_once('/')? {
-        (page, "feed.xml") => (page, View::Feed),
-        (page, "badge.svg") => (page, View::Badge),
-        _ => (path.strip_suffix('/').unwrap_or(path), View::Page),
-    };
+    let (page, view) = VIEWS
+        .iter()
+        .find_map(|(end, view)| Some((path.strip_suffix(end)?, *view)))
+        .unwrap_or((path.strip_suffix('/').unwrap_or(path), View::Page));
     if host == root {
         let slug = page.strip_prefix("/s/")?.to_ascii_lowercase();
         let valid = !slug.is_empty()
@@ -72,6 +82,18 @@ mod tests {
             ("localhost:8787", "/s/acme", "localhost:8787", View::Page),
             ("vane.dev", "/s/acme/feed.xml", "vane.dev", View::Feed),
             ("vane.dev", "/s/acme/badge.svg", "vane.dev", View::Badge),
+            (
+                "vane.dev",
+                "/s/acme/api/v2/summary.json",
+                "vane.dev",
+                View::Summary,
+            ),
+            (
+                "vane.dev",
+                "/s/acme/api/v2/status.json",
+                "vane.dev",
+                View::Status,
+            ),
         ] {
             assert_eq!(
                 resolve(host, path, root),
@@ -86,6 +108,8 @@ mod tests {
             ("/", View::Page),
             ("/feed.xml", View::Feed),
             ("/badge.svg", View::Badge),
+            ("/api/v2/summary.json", View::Summary),
+            ("/api/v2/status.json", View::Status),
         ] {
             assert_eq!(
                 resolve("status.acme.com", path, "vane.dev"),
@@ -110,6 +134,11 @@ mod tests {
             "/feed.xml",
             "/s/feed.xml",
             "/s/a/b/feed.xml",
+            "/api/v2/summary.json",
+            "/s/api/v2/summary.json",
+            "/s/acme/api/v2/",
+            "/s/acme/api/v2/incidents.json",
+            "/s/acme/summary.json",
         ] {
             assert_eq!(resolve("vane.dev", path, "vane.dev"), None, "{path}");
         }

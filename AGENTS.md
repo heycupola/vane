@@ -10,6 +10,7 @@ Minimal status pages on Cloudflare. `README.md` has the layout and the commands.
 - A status page can wear a design: one stylesheet in `packages/ui/src/styles/designs` that only sets tokens and names no pictures. A page with none wears the first, Meridian. `DESIGNS` in `packages/db`, the list in `apps/edge/src/design.rs` and the imports in `packages/ui/src/styles/designs.css` name the same files. Change all three.
 - A project's Design page shows its status page as a picture, so a design can be tried before it is public: `apps/web/components/preview.tsx`, laid out by `.pv` in `apps/web/app/globals.css`. It redraws what `status_page` in `apps/edge/src/page.rs` writes and `status.css` lays out, and `headline` is in both `page.rs` and `apps/web/lib/status.ts`. Change both.
 - Public pages ship no JavaScript and escape everything that came from a user.
+- `/api/v2/summary.json` and `status.json` follow the format of Statuspage: `apps/edge/src/json.rs`. Never leave a field out, and say the same as the page. `page.updated_at` is the last check, never now.
 - Only the dashboard writes `logos`, and only a picture that `pictureType` accepts. `apps/edge` serves it as it is stored.
 - Only the cron round in `apps/edge` writes `days`, `incidents` and `services.status`. The dashboard sets `services.override` and writes `notices`.
 - `projects.alert_url` is a key to someone's channel. Never log it, show it whole or send it to the browser. The shape of an alert is in both `apps/edge/src/alert.rs` and `apps/web/lib/alerts.ts`. Change both.

@@ -55,15 +55,20 @@ pub async fn page(db: &D1Database, target: &Target, root: &str, now: i64) -> Res
     let since = now - HISTORY_DAYS * 86_400;
     let mut results = db
         .batch(vec![
-            db.prepare("SELECT id, name, override, status FROM services WHERE project_id = ? ORDER BY created_at, id")
-                .bind_refs(&id)?,
+            db.prepare(
+                "SELECT id, name, override, status, created_at,
+                        coalesce((SELECT max(coalesce(ended_at, started_at)) FROM incidents
+                                  WHERE service_id = services.id), created_at) AS changed_at
+                 FROM services WHERE project_id = ? ORDER BY created_at, id",
+            )
+            .bind_refs(&id)?,
             db.prepare(
                 "SELECT days.* FROM services JOIN days ON days.service_id = services.id
                  WHERE services.project_id = ? AND days.day > ?",
             )
             .bind_refs(&[D1Type::Text(&project.id), int(since.div_euclid(86_400))])?,
             db.prepare(
-                "SELECT incidents.id, services.name, incidents.status, started_at, ended_at
+                "SELECT incidents.id, service_id, services.name, incidents.status, started_at, ended_at
                  FROM services JOIN incidents ON incidents.service_id = services.id
                  WHERE services.project_id = ? AND (ended_at IS NULL OR ended_at > ?)
                  ORDER BY ended_at IS NULL DESC, started_at DESC LIMIT 10",
