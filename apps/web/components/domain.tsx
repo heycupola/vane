@@ -43,7 +43,7 @@ export async function Domains({
           key={domain.domain}
           project={project}
           domain={domain}
-          // Removing it leaves one more unused, and then the payment for one stops.
+          // Removing it leaves one that is paid for and not connected.
           extra={plan.paid && plan.domains > 0 && left >= 0}
         />
       ))}
@@ -90,7 +90,7 @@ export async function Domains({
               confirm={
                 left > 0
                   ? undefined
-                  : `An extra domain is $${EXTRA_DOMAIN.price} a year, until you remove it.`
+                  : `An extra domain is $${EXTRA_DOMAIN.price} a year, until you stop paying for it.`
               }
             >
               Connect
@@ -135,7 +135,7 @@ function Row({
         className="quiet h-10 text-[0.9375rem]"
         confirm={`Remove ${domain}? It stops showing your status page.${
           extra
-            ? ` You stop paying $${EXTRA_DOMAIN.price} a year for it, and what is left of the year comes off your next bill.`
+            ? " You can connect another one in its place, or stop paying for it afterwards."
             : ""
         }`}
       >
@@ -159,7 +159,7 @@ function Row({
               <ActionForm action={payDomain} hidden={hidden}>
                 <SubmitButton
                   className="button ghost"
-                  confirm={`An extra domain is $${EXTRA_DOMAIN.price} a year, until you remove it.`}
+                  confirm={`An extra domain is $${EXTRA_DOMAIN.price} a year, until you stop paying for it.`}
                 >
                   Pay
                 </SubmitButton>

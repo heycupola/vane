@@ -130,6 +130,7 @@ export async function deleteProject(_: FormState, form: FormData): Promise<FormS
     return { error: "We could not disconnect its domains. Try again in a moment." };
   }
   await db().prepare("DELETE FROM projects WHERE id = ?").bind(project.id).run();
+  // If this fails, the settings of another project say that a domain is paid for and not used.
   await dropDomains(project.user_id, domains.length).catch(console.error);
   refresh();
   redirect("/dashboard");
@@ -446,7 +447,7 @@ export async function checkDomain(_: FormState, form: FormData): Promise<FormSta
   return null;
 }
 
-/** Disconnects a domain and, if it was one on top of the plan, stops the payment for it. */
+/** Disconnects a domain. What was paid for stays, so that another can take its place. */
 export async function removeDomain(_: FormState, form: FormData): Promise<FormState> {
   const project = await ownProject(form);
   const found = await ownDomain(project, form);
@@ -458,8 +459,6 @@ export async function removeDomain(_: FormState, form: FormData): Promise<FormSt
       return { error: "We could not reach Cloudflare. Try again in a moment." };
     }
     await clearDomain(project.id, found.domain);
-    // If this fails, the settings page says that a domain is paid for and not used.
-    await dropDomains(project.user_id, 1).catch(console.error);
   }
   refresh();
   return null;

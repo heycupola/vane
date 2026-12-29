@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function Refunds() {
   return (
-    <Policy title="Refund Policy" updated="December 28, 2026">
+    <Policy title="Refund Policy" updated="December 29, 2026">
       <h2>Within {REFUND_DAYS} days</h2>
       <p>
         If you ask within {REFUND_DAYS} days of a payment, we refund it in full. You do not have to
@@ -30,8 +30,9 @@ export default function Refunds() {
         Billing in the dashboard, so that the plan does not renew.
       </p>
       <p>
-        If you remove an extra domain during the year, what is left of its price comes off your next
-        bill.
+        If you stop paying for an extra domain during the year, what is left of its price comes off
+        your next bill. Removing the domain does not stop the payment. Stop paying in the settings
+        of a project, or delete the project the domain is in.
       </p>
 
       <h2>Your rights</h2>
