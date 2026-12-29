@@ -18,6 +18,7 @@ export function GET() {
 - Notices: the owner can post planned maintenance or word on an incident, with a start and an end.
 - Alerts: a Slack, Discord or other webhook hears when a service changes status.
 - Every status page has an Atom feed and a badge for a README.
+- JSON: every status page has its status at /api/v2/summary.json and /api/v2/status.json under its own address, in the format of Statuspage. Example: ${SITE_URL}/s/<slug>/api/v2/summary.json. page.updated_at is the time of the last check; if it is more than a few minutes old, the checks have stopped.
 - Look: a project can show a picture, a description and a link, and wear one of ${DESIGNS.length + 1} designs.
 - Status pages are a single HTML file with no JavaScript.
 - Status is shown by direction as well as colour: up, leaning, flat.

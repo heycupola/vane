@@ -12,6 +12,7 @@ Open source status pages, and nothing else. Add your services, connect your doma
 - **Alerts.** A Slack, Discord or other webhook hears when a service changes status.
 - **Emails.** The owner hears when a service goes down and when it is back, and about their plan and domains.
 - **Feed and badge.** Every page has an Atom feed at `/feed.xml` and a badge for your README at `/badge.svg`.
+- **JSON for tools and agents.** Every page has its status at `/api/v2/summary.json`, in the format of Statuspage.
 - **Your own look.** A project can show its picture, a line about itself and a link home, and wear one of twenty designs.
 
 A weather vane shows its status by where it points: up is up, leaning is degraded, flat is down. The sky behind it says the same thing as weather: clear, haze, storm. The shape carries the meaning, so nobody has to tell colours apart.
@@ -30,6 +31,34 @@ packages/
 ```
 
 Both workers share one D1 database. `edge` runs every minute, checks each service and writes one row per service per day. It serves status pages from Cloudflare's cache as a single HTML file with no JavaScript, and keeps serving the last good copy if the database cannot be reached.
+
+## The status as JSON
+
+`/api/v2/summary.json` and `/api/v2/status.json` are under the address of every status page, on its own domain too. They have the fields that Statuspage serves at the same addresses, so tools that read those can read these:
+
+```sh
+curl https://vane.cupo.la/s/<slug>/api/v2/summary.json
+```
+
+```json
+{
+  "page": { "name": "Acme", "url": "https://status.acme.com", "updated_at": "2026-12-23T14:00:00Z" },
+  "status": { "indicator": "major", "description": "Some systems are down" },
+  "components": [
+    { "name": "Website", "status": "operational" },
+    { "name": "API", "status": "major_outage" }
+  ],
+  "incidents": [{ "name": "API is down", "impact": "major", "started_at": "2026-12-23T13:12:00Z" }],
+  "scheduled_maintenances": [],
+  "notices": []
+}
+```
+
+This is shortened: every item also has its id, times and the other fields of that format. `status.json` has only `page` and `status`.
+
+- `page.updated_at` is the time of the last check. If it is more than a few minutes old, the checks have stopped and the rest may be out of date.
+- `incidents` has only what is still wrong. A notice written ahead of its start is in `scheduled_maintenances`. Any other is in `notices`, which Statuspage does not have.
+- `unknown`, as the indicator or the status of a component, means not checked yet. Statuspage does not have that either.
 
 ## Development
 

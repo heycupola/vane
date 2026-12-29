@@ -61,6 +61,9 @@ pub struct Service {
     #[serde(rename = "override")]
     pub manual: Option<Status>,
     pub status: Status,
+    pub created_at: i64,
+    /// When its status last changed, as far back as its incidents go.
+    pub changed_at: i64,
 }
 
 impl Service {
@@ -102,6 +105,7 @@ impl Day {
 #[derive(Debug, Deserialize)]
 pub struct Incident {
     pub id: i64,
+    pub service_id: String,
     pub name: String,
     pub status: Status,
     pub started_at: i64,
@@ -116,6 +120,21 @@ pub struct Notice {
     pub starts_at: i64,
     pub ends_at: Option<i64>,
     pub created_at: i64,
+}
+
+/// How much of a notice goes in its title.
+const TITLE: usize = 80;
+
+impl Notice {
+    /// Its first line, cut short.
+    pub fn title(&self) -> String {
+        let line = self.text.lines().next().unwrap_or_default();
+        let mut title: String = line.chars().take(TITLE).collect();
+        if title.len() < line.len() {
+            title.push('…');
+        }
+        title
+    }
 }
 
 /// A project that had news, and who hears about it.

@@ -5,6 +5,7 @@ mod check;
 mod design;
 mod feed;
 mod host;
+mod json;
 mod mail;
 mod model;
 mod page;
@@ -60,6 +61,8 @@ async fn fetch(req: Request, env: Env, ctx: Context) -> Result<Response> {
         View::Page => "",
         View::Feed => "/feed",
         View::Badge => "/badge",
+        View::Summary => "/summary",
+        View::Status => "/status",
     };
     let key = match &target {
         Target::Slug(name) => format!("https://cache.vane/slug/{name}{part}"),
@@ -175,6 +178,8 @@ async fn render(
             View::Page => page::status_page(&page, now),
             View::Feed => feed::feed(&page, root, now),
             View::Badge => page::badge(&page),
+            View::Summary => json::summary(&page, now),
+            View::Status => json::status(&page),
         },
         200,
     )?;
@@ -184,6 +189,11 @@ async fn render(
         View::Page => {}
         View::Feed => headers.set("content-type", "application/atom+xml; charset=utf-8")?,
         View::Badge => headers.set("content-type", "image/svg+xml")?,
+        View::Summary | View::Status => {
+            headers.set("content-type", "application/json; charset=utf-8")?;
+            // Anyone may read it, a script on another site included.
+            headers.set("access-control-allow-origin", "*")?;
+        }
     }
     headers.set(RENDERED_AT, &now.to_string())?;
     if let Err(error) = cache.put(key, response.cloned()?).await {
