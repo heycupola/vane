@@ -630,8 +630,7 @@ fn reading(change: &Change, at: i64) -> String {
 const STYLES: &str = "\
 @media (max-width:480px){\
 .pad{padding-left:20px!important;padding-right:20px!important}\
-.say{padding-left:20px!important;padding-right:144px!important}\
-.say h1{font-size:28px!important}\
+h1{font-size:30px!important}\
 }\
 @media (prefers-color-scheme:dark){\
 .ground{background-color:#080c14!important}\
@@ -647,13 +646,14 @@ const STYLES: &str = "\
 const SANS: &str = "font-family:'Host Grotesk','Helvetica Neue',Helvetica,Arial,sans-serif";
 const MONO: &str = "font-family:'Azeret Mono',ui-monospace,Menlo,Consolas,monospace";
 
+/// Gmail on phones repaints text and plain grounds in the dark, but no pictures, and does not read
+/// the dark colours above. So no text lies on a picture: it would go dark on dark.
 fn html(letter: &Letter, root: &str) -> String {
-    // The colour is what shows until the picture is there, or instead of it. See tokens.css.
-    let (picture, air, ink, vane) = match letter.sky {
-        Status::Up => ("clear", "#1962c0", "#ffffff", "light"),
-        Status::Degraded => ("haze", "#d8a54d", "#1d1405", "dark"),
-        Status::Down => ("storm", "#3d2126", "#ffffff", "light"),
-        Status::Unknown => ("overcast", "#5f6b7f", "#ffffff", "light"),
+    let picture = match letter.sky {
+        Status::Up => "clear",
+        Status::Degraded => "haze",
+        Status::Down => "storm",
+        Status::Unknown => "overcast",
     };
     let scheme = if root.starts_with("localhost") {
         "http"
@@ -666,27 +666,23 @@ fn html(letter: &Letter, root: &str) -> String {
         0..=36 => 38,
         _ => 30,
     };
-    let bar = match &letter.project {
-        None => format!(
-            "<td><img src=\"{files}/mail-vane-{vane}.png\" width=\"63\" height=\"24\" alt=\"Vane\" \
-             style=\"display:block;border:0;color:{ink};font-size:18px\"></td>"
-        ),
-        Some((name, at)) => {
-            let mut bar = format!(
-                "<td style=\"font-size:18px;line-height:24px;font-weight:500;color:{ink}\">{}</td>",
-                escape(name)
-            );
-            if let Some(at) = at {
-                let _ = write!(
-                    bar,
-                    "<td align=\"right\" style=\"{MONO};font-size:12px;line-height:24px;\
-                     white-space:nowrap;padding-left:16px;color:{ink}\">{}</td>",
-                    date_time(*at)
-                );
-            }
-            bar
-        }
+    let (name, at) = match &letter.project {
+        None => ("Vane", None),
+        Some((name, at)) => (name.as_str(), *at),
     };
+    let mut bar = format!(
+        "<td class=\"ink\" style=\"font-size:18px;line-height:24px;font-weight:500;\
+         color:#0a1120\">{}</td>",
+        escape(name)
+    );
+    if let Some(at) = at {
+        let _ = write!(
+            bar,
+            "<td class=\"soft\" align=\"right\" style=\"{MONO};font-size:12px;line-height:24px;\
+             white-space:nowrap;padding-left:16px;color:#566072\">{}</td>",
+            date_time(at)
+        );
+    }
     // What a list of emails shows after the subject.
     let glance = match (letter.text.first(), letter.rows.first()) {
         (Some(line), _) => escape(line),
@@ -714,18 +710,15 @@ fn html(letter: &Letter, root: &str) -> String {
          <tr><td align=\"center\">\
          <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" \
          border=\"0\" style=\"max-width:600px\">\
-         <tr><td background=\"{files}/mail-{picture}.jpg\" bgcolor=\"{air}\" \
-         style=\"background:{air} url({files}/mail-{picture}.jpg) right bottom/cover no-repeat\">\
-         <table role=\"presentation\" width=\"100%\" height=\"320\" cellpadding=\"0\" \
-         cellspacing=\"0\" border=\"0\" style=\"height:320px\">\
-         <tr><td class=\"pad\" valign=\"top\" style=\"padding:24px 32px 0\">\
+         <tr><td class=\"pad\" style=\"padding:20px 32px\">\
          <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" \
          border=\"0\"><tr>{bar}</tr></table></td></tr>\
-         <tr><td class=\"say\" valign=\"bottom\" style=\"padding:88px 180px 30px 32px\">\
-         <h1 style=\"margin:0;font-size:{size}px;line-height:1.05;font-weight:400;\
-         letter-spacing:-0.04em;overflow-wrap:break-word;color:{ink}\">{headline}</h1></td></tr>\
-         </table></td></tr>\
-         <tr><td class=\"pad\" style=\"padding:32px 32px 0\">",
+         <tr><td><img src=\"{files}/mail-{picture}.jpg\" width=\"600\" height=\"320\" alt=\"\" \
+         style=\"display:block;border:0;width:100%;height:auto\"></td></tr>\
+         <tr><td class=\"pad\" style=\"padding:32px 32px 0\">\
+         <h1 class=\"ink\" style=\"margin:0 0 20px;font-size:{size}px;line-height:1.1;\
+         font-weight:400;letter-spacing:-0.04em;overflow-wrap:break-word;\
+         color:#0a1120\">{headline}</h1>",
         subject = escape(&letter.subject),
     );
     for line in &letter.text {
@@ -752,7 +745,8 @@ fn html(letter: &Letter, root: &str) -> String {
         {
             let (class, colour) = match status {
                 Some(Status::Up) => ("up", "#1a5bcc"),
-                Some(Status::Degraded) => ("degraded", "#b87400"),
+                // Darker than the token, which is too light for text this small.
+                Some(Status::Degraded) => ("degraded", "#8f5a00"),
                 Some(Status::Down) => ("down", "#d02f18"),
                 _ => ("ink", "#0a1120"),
             };
@@ -956,6 +950,9 @@ mod tests {
             assert!(!subject.is_empty() && !subject.contains('\n'), "{name}");
             assert!(html.contains("https://vane.dev/_vane/mail-"), "{name}");
             assert!(html.len() < 100_000, "Gmail cuts {name} short");
+            // Text on a picture cannot be read once Gmail has repainted it for the dark.
+            assert!(!html.contains("background="), "{name}");
+            assert_eq!(html.matches("url(").count(), 2, "only the fonts: {name}");
             assert!(text.contains("https://"), "{name}");
             assert!(!text.contains('<') || name == "several", "{name}");
             if let Ok(directory) = std::env::var("MAILS") {

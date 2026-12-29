@@ -296,8 +296,6 @@ fn file(path: &str) -> Option<(&'static [u8], &'static str)> {
         "mail-haze.jpg" => (from_ui!("mail-haze.jpg"), "image/jpeg"),
         "mail-storm.jpg" => (from_ui!("mail-storm.jpg"), "image/jpeg"),
         "mail-overcast.jpg" => (from_ui!("mail-overcast.jpg"), "image/jpeg"),
-        "mail-vane-light.png" => (from_ui!("mail-vane-light.png"), "image/png"),
-        "mail-vane-dark.png" => (from_ui!("mail-vane-dark.png"), "image/png"),
         _ => return None,
     })
 }
