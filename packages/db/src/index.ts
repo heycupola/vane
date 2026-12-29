@@ -83,6 +83,7 @@ export const DESIGNS = [
   "lagoon",
   "harbour",
   "alpine",
+  "vardar",
   "pearl",
   "midnight",
   "aurora",

@@ -25,10 +25,15 @@ const SERVICES: {
   degraded: Record<number, number>;
   now?: State;
 }[] = [
-  { name: "Website", down: { 45: 96 }, degraded: { 12: 10, 77: 10 } },
-  { name: "API", down: { 35: 79, 71: 150 }, degraded: { 20: 71, 53: 71, 84: 71 }, now: "down" },
-  { name: "Webhooks", down: {}, degraded: { 8: 17, 31: 17, 62: 17 }, now: "degraded" },
-  { name: "Dashboard", down: { 78: 130 }, degraded: { 27: 12, 58: 12 } },
+  { name: "Calls", down: { 45: 96 }, degraded: { 12: 10, 77: 10 } },
+  {
+    name: "Line pages",
+    down: { 35: 79, 71: 150 },
+    degraded: { 20: 71, 53: 71, 84: 71 },
+    now: "down",
+  },
+  { name: "Website", down: {}, degraded: { 8: 17, 31: 17, 62: 17 }, now: "degraded" },
+  { name: "Credits", down: { 78: 130 }, degraded: { 27: 12, 58: 12 } },
 ];
 
 function history(service: (typeof SERVICES)[number], today: number, trouble: boolean): Day[] {

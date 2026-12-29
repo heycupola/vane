@@ -1153,7 +1153,7 @@
    */
   .palette {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 0.625rem;
     padding-top: 1.25rem;
   }
@@ -1161,8 +1161,8 @@
     cursor: pointer;
   }
   .swatch {
-    --U: 0.075px;
-    --sun: 0.25rem;
+    --U: 0.05px;
+    --sun: 0.1875rem;
     --sun-x: 30%;
     --sun-y: 36%;
     --pivot-x: 64%;
@@ -1374,7 +1374,11 @@
       row-gap: 2.5rem;
     }
     .palette {
-      grid-template-columns: repeat(10, minmax(0, 1fr));
+      grid-template-columns: repeat(11, minmax(0, 1fr));
+    }
+    .swatch {
+      --U: 0.075px;
+      --sun: 0.25rem;
     }
   }
   @media (max-width: 40rem) {
@@ -1386,7 +1390,11 @@
       aspect-ratio: auto;
     }
     .palette {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+    .swatch {
+      --U: 0.05px;
+      --sun: 0.1875rem;
     }
     .services > form .row,
     .domain > form .row {

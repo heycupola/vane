@@ -13,7 +13,7 @@ Open source status pages, and nothing else. Add your services, connect your doma
 - **Emails.** The owner hears when a service goes down and when it is back, and about their plan and domains.
 - **Feed and badge.** Every page has an Atom feed at `/feed.xml` and a badge for your README at `/badge.svg`.
 - **JSON for tools and agents.** Every page has its status at `/api/v2/summary.json`, in the format of Statuspage.
-- **Your own look.** A project can show its picture, a line about itself and a link home, and wear one of twenty designs.
+- **Your own look.** A project can show its picture, a line about itself and a link home, and wear one of twenty-one designs.
 
 A weather vane shows its status by where it points: up is up, leaning is degraded, flat is down. The sky behind it says the same thing as weather: clear, haze, storm. The shape carries the meaning, so nobody has to tell colours apart.
 
