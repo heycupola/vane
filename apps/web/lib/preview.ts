@@ -32,9 +32,9 @@ function sample(name: string, share: string, trouble: Record<number, string>): R
  * with nothing under it, which says little about a design.
  */
 export const SAMPLE: Row[] = [
-  sample("Website", "99.98%", { 23: "g" }),
-  sample("API", "99.91%", { 47: "d", 71: "g" }),
-  sample("Dashboard", "100%", {}),
+  sample("Calls", "99.98%", { 23: "g" }),
+  sample("Line pages", "99.91%", { 47: "d", 71: "g" }),
+  sample("Website", "100%", {}),
 ];
 
 /** The weather a preview can be asked for. */
