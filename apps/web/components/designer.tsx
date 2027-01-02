@@ -138,7 +138,7 @@ export function Designer({
               ))}
             </div>
           </div>
-          {sample && <p className="data text-soft">Sample services</p>}
+          {sample && <p className="data text-soft">Sample data</p>}
         </div>
       </div>
 
@@ -224,7 +224,7 @@ export function Designer({
             maxLength={2048}
             value={look.link}
             onChange={(event) => edit({ link: event.currentTarget.value })}
-            placeholder="https://acme.com"
+            placeholder="https://fono.so"
             aria-label="Link to the project"
             autoComplete="off"
             className="field font-mono text-[0.75rem]"

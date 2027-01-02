@@ -843,9 +843,9 @@ mod tests {
 
     fn services(changes: Vec<Change>, last: bool) -> Mail {
         Mail::Services {
-            project: "Acme".into(),
-            slug: "acme".into(),
-            url: "https://status.acme.com".into(),
+            project: "Fono".into(),
+            slug: "fono".into(),
+            url: "https://status.fono.so".into(),
             at: NOW,
             changes,
             last,
@@ -878,32 +878,32 @@ mod tests {
             (
                 "unpaid",
                 Mail::Unpaid {
-                    domains: vec!["status.acme.com".into()],
+                    domains: vec!["status.fono.so".into()],
                 },
             ),
             (
                 "domain",
                 Mail::Domain {
-                    domain: "status.acme.com".into(),
+                    domain: "status.fono.so".into(),
                     project_id: "3f6c1a52-8d0e-4c1b-9f57-2b7e6d4a9c10".into(),
-                    slug: "acme".into(),
+                    slug: "fono".into(),
                 },
             ),
             (
                 "down",
-                services(vec![change("API", Status::Down, None)], false),
+                services(vec![change("Calls", Status::Down, None)], false),
             ),
             (
                 "up",
-                services(vec![change("API", Status::Up, Some(NOW - 720))], false),
+                services(vec![change("Calls", Status::Up, Some(NOW - 720))], false),
             ),
             (
                 "several",
                 services(
                     vec![
-                        change("API", Status::Down, None),
-                        change("Webhooks & <events>", Status::Down, None),
-                        change("Dashboard", Status::Up, Some(NOW - 3_900)),
+                        change("Calls", Status::Down, None),
+                        change("Line pages & <links>", Status::Down, None),
+                        change("Website", Status::Up, Some(NOW - 3_900)),
                     ],
                     true,
                 ),
@@ -911,8 +911,8 @@ mod tests {
             (
                 "webhook",
                 Mail::Webhook {
-                    project: "Acme".into(),
-                    slug: "acme".into(),
+                    project: "Fono".into(),
+                    slug: "fono".into(),
                     host: "hooks.slack.com".into(),
                 },
             ),
@@ -921,7 +921,7 @@ mod tests {
 
     fn homes() -> Vec<Home> {
         [
-            ("Acme", "acme", Some("status.acme.com")),
+            ("Fono", "fono", Some("status.fono.so")),
             ("Relic", "relic", None),
         ]
         .map(|(name, slug, domain)| Home {
@@ -956,10 +956,16 @@ mod tests {
             assert!(text.contains("https://"), "{name}");
             assert!(!text.contains('<') || name == "several", "{name}");
             if let Ok(directory) = std::env::var("MAILS") {
+                // Fono is real and its outages here are not. Only these copies say so.
+                let html = html.replacen(
+                    "<table",
+                    "<p align=\"center\" style=\"margin:0;padding:8px;color:#808b9d\">Sample data</p><table",
+                    1,
+                );
                 std::fs::write(format!("{directory}/{name}.html"), html).unwrap();
                 std::fs::write(
                     format!("{directory}/{name}.txt"),
-                    format!("{subject}\n\n{text}"),
+                    format!("Sample data\n\n{subject}\n\n{text}"),
                 )
                 .unwrap();
             }
@@ -969,16 +975,16 @@ mod tests {
     #[test]
     fn the_subject_says_what_happened() {
         let subject = |changes| drawn(&services(changes, false)).0;
-        let api = |status| change("API", status, None);
-        assert_eq!(subject(vec![api(Status::Down)]), "Acme: API is down");
-        assert_eq!(subject(vec![api(Status::Up)]), "Acme: API is up again");
+        let calls = |status| change("Calls", status, None);
+        assert_eq!(subject(vec![calls(Status::Down)]), "Fono: Calls is down");
+        assert_eq!(subject(vec![calls(Status::Up)]), "Fono: Calls is up again");
         assert_eq!(
-            subject(vec![api(Status::Down), api(Status::Down)]),
-            "Acme: 2 services are down"
+            subject(vec![calls(Status::Down), calls(Status::Down)]),
+            "Fono: 2 services are down"
         );
         assert_eq!(
-            subject(vec![api(Status::Down), api(Status::Up)]),
-            "Acme: 2 services changed"
+            subject(vec![calls(Status::Down), calls(Status::Up)]),
+            "Fono: 2 services changed"
         );
     }
 
@@ -993,7 +999,7 @@ mod tests {
 
     #[test]
     fn a_recovery_says_how_long_it_took() {
-        let up = change("API", Status::Up, Some(NOW - 720));
+        let up = change("Calls", Status::Up, Some(NOW - 720));
         assert!(
             drawn(&services(vec![up], false))
                 .2
@@ -1005,7 +1011,7 @@ mod tests {
         Due {
             id: id.into(),
             user_id: "u".into(),
-            email: "dana@acme.com".into(),
+            email: "can@cupola.example".into(),
             mail: r#"{"kind":"welcome"}"#.into(),
         }
     }

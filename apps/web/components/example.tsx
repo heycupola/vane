@@ -16,8 +16,9 @@ const HEADLINES: Record<State, string> = {
 const SO_FAR = 840;
 
 /**
- * Made-up services. `down` and `degraded` map a day, counted from 90 days ago, to the minutes
- * lost on it; `now` is the state of the page in which the service is in trouble today.
+ * The services of Fono, with a made-up history that the page calls sample data. `down` and
+ * `degraded` map a day, counted from 90 days ago, to the minutes lost on it; `now` is the state
+ * of the page in which the service is in trouble today.
  */
 const SERVICES: {
   name: string;
@@ -90,8 +91,11 @@ function Row({
  */
 export function Example({ today }: { today: number }) {
   return (
-    <section aria-label="An example status page" className="sp-rows pt-18 max-sm:pt-12">
-      <p className="data text-soft">status.acme.com</p>
+    <section
+      aria-label="An example status page with sample data"
+      className="sp-rows pt-18 max-sm:pt-12"
+    >
+      <p className="data text-soft">status.fono.so · Sample data</p>
       <h2 className="display mt-3 mb-11 text-[clamp(2rem,4vw,3.25rem)] max-sm:mb-6">
         {(Object.keys(HEADLINES) as State[]).map((state) => (
           <span key={state} data-when={state}>

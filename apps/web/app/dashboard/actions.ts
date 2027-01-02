@@ -142,7 +142,7 @@ function readService(form: FormData): { name: string; url: string | null } | { e
   const input = String(form.get("url") ?? "").trim();
   if (!input) return { name, url: null };
   const url = input.length <= 2048 ? parseUrl(input) : null;
-  return url ? { name, url } : { error: "Enter a public URL, like https://acme.com/health." };
+  return url ? { name, url } : { error: "Enter a public URL, like https://fono.so/health." };
 }
 
 export async function addService(_: FormState, form: FormData): Promise<FormState> {
@@ -223,7 +223,7 @@ export async function saveLook(_: FormState, form: FormData): Promise<FormState>
   if (description.length > 160) return { error: "Keep the description to 160 characters." };
   const input = String(form.get("link") ?? "").trim();
   const link = input && input.length <= 2048 ? parseUrl(input) : null;
-  if (input && !link) return { error: "Enter a public link, like https://acme.com." };
+  if (input && !link) return { error: "Enter a public link, like https://fono.so." };
   const design = DESIGNS.find((key) => key === form.get("design")) ?? null;
 
   const statements = [
@@ -347,7 +347,7 @@ export async function connectDomain(_: FormState, form: FormData): Promise<FormS
   if (!domainsEnabled()) return { error: "Custom domains are not set up on this server yet." };
   const zone = getCloudflareContext().env.ZONE_NAME;
   const domain = parseDomain(String(form.get("domain") ?? "").trim(), zone);
-  if (!domain) return { error: "Enter a domain you own, like status.acme.com." };
+  if (!domain) return { error: "Enter a domain you own, like status.fono.so." };
   const [, taken] = await db().batch([
     db()
       .prepare("DELETE FROM domains WHERE domain = ? AND status = 'pending' AND created_at < ?")

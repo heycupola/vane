@@ -2,7 +2,7 @@
 
 Open source status pages, and nothing else. Add your services, connect your domain, and share one page that shows what is up.
 
-![A Vane status page](.github/assets/status-page.jpg)
+![A Vane status page for Fono, with sample data](.github/assets/status-page.jpg)
 
 - **Automatic checks.** Every URL is checked once a minute. Two failed tries in a row mark it down.
 - **Manual override.** Set any service to operational, degraded or down, and clear it when you are done.
@@ -40,15 +40,19 @@ Both workers share one D1 database. `edge` runs every minute, checks each servic
 curl https://vane.cupo.la/s/<slug>/api/v2/summary.json
 ```
 
+Sample data:
+
 ```json
 {
-  "page": { "name": "Acme", "url": "https://status.acme.com", "updated_at": "2026-12-23T14:00:00Z" },
+  "page": { "name": "Fono", "url": "https://status.fono.so", "updated_at": "2026-12-23T14:00:00Z" },
   "status": { "indicator": "major", "description": "Some systems are down" },
   "components": [
-    { "name": "Website", "status": "operational" },
-    { "name": "API", "status": "major_outage" }
+    { "name": "Calls", "status": "operational" },
+    { "name": "Website", "status": "major_outage" }
   ],
-  "incidents": [{ "name": "API is down", "impact": "major", "started_at": "2026-12-23T13:12:00Z" }],
+  "incidents": [
+    { "name": "Website is down", "impact": "major", "started_at": "2026-12-23T13:12:00Z" }
+  ],
   "scheduled_maintenances": [],
   "notices": []
 }

@@ -79,7 +79,7 @@ export async function Domains({
               name="domain"
               required
               inputMode="url"
-              placeholder="status.acme.com"
+              placeholder="status.fono.so"
               aria-label="Domain"
               autoComplete="off"
               defaultValue={wanted}

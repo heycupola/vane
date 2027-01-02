@@ -27,7 +27,7 @@ export function ServiceFields({
         inputMode="url"
         maxLength={2048}
         defaultValue={service?.url ?? undefined}
-        placeholder="https://acme.com/health"
+        placeholder="https://fono.so/health"
         aria-label="URL to check. Leave it empty for a service you only set by hand."
         autoComplete="off"
         className="field font-mono text-[0.75rem]"
